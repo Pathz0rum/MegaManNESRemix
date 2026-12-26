@@ -10,6 +10,8 @@
 int mm6_select_add_rom(const char *path, int game);
 /* --mm-rom-dir DIR: every supported ROM in DIR (MM2 also feeds the crossover). */
 int mm6_select_add_dir(const char *dir);
+/* The Mega Man 6 (USA) file in DIR, whatever its name (its contents are compared), or NULL. */
+const char *mm6_select_find_mm6(const char *dir);
 void mm6_select_power(void);
 void mm6_select_register(void);
 int mm6_select_icon(void);         /* MM6 has just put Mr. X's icon (its eight are beaten) into the centre: kept for MM6's own page */

@@ -15,7 +15,7 @@
 # last-run.log, with assets/ and mods/packages/ linked back into the bundle (relinked each
 # launch, so the app can be moved). ROMs: MM6_ROM_DIR, else the folder remembered in
 # Application Support (rom-dir), else Application Support/ROMs, else ~/mm-roms; if none has
-# "Mega Man 6 (USA).nes" the app asks for the folder once and remembers it.
+# any .nes file the app asks for the folder once and remembers it.
 # Mega Man 9 and 10 are required too: the player's own unpacked WiiWare files (game/02_0000000d/stNN.bin, all the
 # DLC in dlc/ beside game/): MM6_MM9_DIR / MM6_MM10_DIR, else the folder remembered in Application Support (mm9-dir,
 # mm10-dir), else a folder "mm9-files" / "mm10-files" in Application Support, beside the ROMs or in the home folder;
@@ -120,7 +120,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 RES="$(cd "$DIR/../Resources" && pwd)"
 NAME="Mega Man NES Remix"
 SUPPORT="$HOME/Library/Application Support/$NAME"
-MM6="Mega Man 6 (USA).nes"
+has_nes() { for f in "$1"/*.[nN][eE][sS]; do [ -f "$f" ] && return 0; done; return 1; }   # the game itself tells which is which, by contents
 OLD="$HOME/Library/Application Support/Mega Man 6 Crossover"   # name before the rename
 [ -d "$OLD" ] && [ ! -e "$SUPPORT" ] && mv "$OLD" "$SUPPORT"
 mkdir -p "$SUPPORT/saves" "$SUPPORT/mods" || exit 1
@@ -128,14 +128,14 @@ alert() { osascript -e "display alert \"$NAME\" message \"$1\"" >/dev/null 2>&1;
 
 ROMS=""
 for d in "$MM6_ROM_DIR" "$(cat "$SUPPORT/rom-dir" 2>/dev/null)" "$SUPPORT/ROMs" "$HOME/mm-roms"; do
-    [ -n "$d" ] && [ -f "$d/$MM6" ] && { ROMS="$d"; break; }
+    [ -n "$d" ] && has_nes "$d" && { ROMS="$d"; break; }
 done
 if [ -z "$ROMS" ]; then
     ROMS="$(osascript -e "POSIX path of (choose folder with prompt \"Choose the folder with your six Mega Man 1-6 (USA) ROMs (all six are required).\")" 2>/dev/null)"
     ROMS="${ROMS%/}"
     [ -n "$ROMS" ] || exit 0
-    if [ ! -f "$ROMS/$MM6" ]; then
-        alert "$MM6 was not found in $ROMS. The ROM files must keep their (USA) names."
+    if ! has_nes "$ROMS"; then
+        alert "There are no .nes files in $ROMS. Choose the folder with your six Mega Man games (USA)."
         exit 1
     fi
     printf '%s\n' "$ROMS" > "$SUPPORT/rom-dir"
@@ -174,7 +174,7 @@ export MM6_BASE_DIR="$SUPPORT"
 export NESRECOMP_DIAGNOSTICS_DIR="$SUPPORT/diagnostics"   # startup / crash logs (else beside the executable)
 export SDL_JOYSTICK_HIDAPI_STEAM=1
 cd "$SUPPORT" || exit 1
-"$DIR/MegaManNESRemix" "$ROMS/$MM6" --mm-rom-dir "$ROMS" --config "$SUPPORT/config.ini" \
+"$DIR/MegaManNESRemix" --mm-rom-dir "$ROMS" --config "$SUPPORT/config.ini" \
     --mods-root "$SUPPORT/mods" "$@" >"$SUPPORT/last-run.log" 2>&1
 STATUS=$?
 # The game refuses to start without all its games ([remix] in the log, then a line for each one missing; it showed them):

@@ -14,6 +14,8 @@
  * The fit is a pure function of the ROMs, computed once at power-on.
  * [MM9] Mega Man 9's page (fit_mm9) takes its portraits from the player's obj_fnt.bin and is fitted the same way. */
 #include "mm6_exit.h"
+#include "cyc_recomp.h"          /* cyc_native_prg_hash, cyc_native_cart_hash */
+#include "../../common/nes_cart.h"
 #include "mm6_select.h"
 #include "mm6_sellook.h"
 #include "mm6_char.h"
@@ -704,14 +706,48 @@ int mm6_select_add_rom(const char *path, int game)
     return found;
 }
 
+static int is_nes(const char *name)   /* .nes or .NES */
+{
+    const size_t len = strlen(name);
+    if (len < 5 || name[len - 4] != '.') return 0;
+    return (name[len - 3] | 32) == 'n' && (name[len - 2] | 32) == 'e' && (name[len - 1] | 32) == 's';
+}
+/* the same comparison as the engine makes when it loads the cartridge: the program data and the board */
+static int is_mm6(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    uint8_t *d = n > 0 && n <= 0x100000 ? malloc((size_t)n) : NULL;
+    NesCartInfo c;
+    int ok = d && fread(d, 1, (size_t)n, f) == (size_t)n && nes_cart_image(d, (size_t)n, &c) &&
+             nes_cart_identity_compatible_region(&c, cyc_native_cart_hash, false) && fnv(d + c.data_offset, c.prg_size) == cyc_native_prg_hash;
+    fclose(f); free(d);
+    return ok;
+}
+const char *mm6_select_find_mm6(const char *dir)
+{
+    static char best[4096];
+    DIR *d = opendir(dir);
+    best[0] = 0;
+    if (!d) return NULL;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        char path[sizeof best];
+        if (!is_nes(e->d_name) || snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
+        if ((!best[0] || strcmp(path, best) < 0) && is_mm6(path)) memcpy(best, path, sizeof best);   /* two copies: always the same one */
+    }
+    closedir(d);
+    return best[0] ? best : NULL;
+}
+
 int mm6_select_add_dir(const char *dir)
 {
     DIR *d = opendir(dir);
     if (!d) return 0;
     struct dirent *e; int any = 0;
     while ((e = readdir(d))) {
-        size_t len = strlen(e->d_name);
-        if (len < 5 || strcmp(e->d_name + len - 4, ".nes")) continue;
+        if (!is_nes(e->d_name)) continue;
         char path[4096]; snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
         int g = mm6_select_add_rom(path, 0);
         if (g == 2 && !mm6_crossover_has_mm2()) mm6_crossover_set_mm2_rom(path);

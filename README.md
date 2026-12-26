@@ -53,7 +53,7 @@ Please don't ask for game files here. None are included, and none can be shared.
 Download the version for your computer from the [releases page](https://github.com/visions85/MegaManNESRemix/releases).
 
 - **Linux and Windows:** unpack it, put your games in the folders `roms`, `mm9` and `mm10`, and start `play.sh` (Linux) or `Play.bat`
-  (Windows). Linux also needs the SDL2, FreeType and HarfBuzz libraries, which most systems have.
+  (Windows). The `.nes` files can have any name. Linux also needs the SDL2, FreeType and HarfBuzz libraries, which most systems have.
 - **Mac:** open the disk image and drag the game to Applications. The app is not signed with an Apple developer account, so macOS stops it
   the first time: allow it in System Settings, under Privacy & Security. It then asks for your game folders.
 
@@ -83,13 +83,13 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNESRECOMP_ROM="/path/t
 ninja -C build
 ```
 
-**4. Play.** Give it your Mega Man 6 file, the folder with all six NES games, and your Mega Man 9 and 10 folders:
+**4. Play.** Give it the folder with all six NES games, and your Mega Man 9 and 10 folders:
 
 ```bash
-build/MegaManNESRemix "/path/to/Mega Man 6 (USA).nes" --mm-rom-dir "/path/to/your/games" --mm9-dir "/path/to/mm9" --mm10-dir "/path/to/mm10"
+build/MegaManNESRemix --mm-rom-dir "/path/to/your/games" --mm9-dir "/path/to/mm9" --mm10-dir "/path/to/mm10"
 ```
 
-If anything is missing, the game tells you what.
+Folders named `roms`, `mm9` and `mm10` beside the program are found without this. If anything is missing, the game tells you what.
 
 **On a Mac** you can also turn your build into a normal app in your Applications folder:
 
@@ -120,7 +120,7 @@ On the stage select, choose a page with Select to change games.
 
 ## How finished is it?
 
-It is playable and still being worked on. This is version 0.95. Every Mega Man 9 and 10 stage has now been played from start to finish as
+It is playable and still being worked on. This is version 0.96. Every Mega Man 9 and 10 stage has now been played from start to finish as
 Mega Man, castles and endings included. Two players, Proto Man and Bass have been tested less there, so you may still find rough edges.
 
 ## For the curious

@@ -13,7 +13,7 @@ case "$KIND" in linux) EXE=MegaManNESRemix; NAME="MegaManNESRemix-$VERSION-linux
 T="$OUT/$NAME"; [ ! -e "$T" ] || { echo "$T is there already" >&2; exit 1; }
 mkdir -p "$T/mods" "$T/licenses" "$T/roms" "$T/mm9" "$T/mm10"
 cp "$BUILD/$EXE" "$T/"; cp -R "$BUILD/assets" "$BUILD/shader-presets" "$T/"; cp -R "$BUILD/mods/packages" "$T/mods/packages"
-echo "Put your six Mega Man .nes files (USA) here." > "$T/roms/PUT YOUR NES GAMES HERE.txt"
+echo "Put your six Mega Man .nes files (USA) here. They can have any name." > "$T/roms/PUT YOUR NES GAMES HERE.txt"
 echo "Put your unpacked Mega Man 9 files here: the folder 'game' and, beside it, the folder 'dlc'." > "$T/mm9/PUT MEGA MAN 9 HERE.txt"
 echo "Put your unpacked Mega Man 10 files here: the folder 'game' and, beside it, the folder 'dlc'." > "$T/mm10/PUT MEGA MAN 10 HERE.txt"
 
@@ -28,11 +28,7 @@ if [ "$KIND" = linux ]; then
 # Starts the game with the folders beside this file (or MM_ROMS, MM9_DIR, MM10_DIR).
 here="$(cd "$(dirname "$0")" && pwd)"
 roms="${MM_ROMS:-$here/roms}"; mm9="${MM9_DIR:-$here/mm9}"; mm10="${MM10_DIR:-$here/mm10}"
-for f in "$roms"/*"Mega Man 6"*.nes "$roms"/*"Mega Man 6"*.NES; do
-    [ -f "$f" ] && exec "$here/MegaManNESRemix" "$f" --mm-rom-dir "$roms" --mm9-dir "$mm9" --mm10-dir "$mm10" "$@"
-done
-echo "No Mega Man 6 file in $roms. Put your six .nes files there; the name must contain \"Mega Man 6\"." >&2
-exit 1
+exec "$here/MegaManNESRemix" --mm-rom-dir "$roms" --mm9-dir "$mm9" --mm10-dir "$mm10" "$@"
 S
     chmod +x "$T/play.sh" "$T/$EXE"
 else
@@ -42,13 +38,7 @@ else
 @echo off
 rem Starts the game with the folders beside this file.
 cd /d "%~dp0"
-for %%f in ("roms\*Mega Man 6*.nes") do (
-  start "" "MegaManNESRemix.exe" "%%f" --mm-rom-dir roms --mm9-dir mm9 --mm10-dir mm10
-  exit /b
-)
-echo No Mega Man 6 file in the folder "roms". Put your six .nes files there.
-echo The name must contain "Mega Man 6".
-pause
+start "" "MegaManNESRemix.exe" --mm-rom-dir roms --mm9-dir mm9 --mm10-dir mm10
 S
     } | sed 's/$/\r/' > "$T/Play.bat"
 fi
@@ -56,7 +46,7 @@ START=play.sh; [ "$KIND" = windows ] && START=Play.bat
 { cat <<S
 Mega Man NES Remix $VERSION
 
-1. Put your own copies of the six NES games (USA, .nes) in the folder "roms". The name of the sixth must contain "Mega Man 6".
+1. Put your own copies of the six NES games (USA, .nes) in the folder "roms". The files can have any name.
 2. Put your own unpacked Mega Man 9 and Mega Man 10 files (USA, WiiWare) in "mm9" and "mm10": the folder "game", and beside it "dlc"
    with all the downloads.
 3. Start $START. If anything is missing, the game says what.
