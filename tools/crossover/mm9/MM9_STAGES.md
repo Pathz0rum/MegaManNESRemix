@@ -389,7 +389,15 @@ only, each win played again from power-on. What stopped or spoiled a run, and wh
   followed him to the ladder down (x 40), up to 30 px into page 19, and the room below was then drawn from the wrong place. `mm6_en9x_cam_held` (used by
   `mm6_jetski5.c`) keeps it at the page's edge there. No gate bit for page 19: that shuts the way on.
 
-Not played: two players, online, rewind, Proto Man and Bass with these; the teleporter at a segment's end.
+Tried again as Proto Man, as Bass and with two players (2026-12-26): from Mega Man's wins, every room above and every one of MM10's
+(`../mm10/MM10_STAGES.md`) is passed by all three; in two-player games stepping back in them gives the same frames again. Found and put right:
+
+- **Ink**: Bass and Proto Man have their own colours and stayed as they were (`inked`, `src/mm6_view.c`). With two players the ink was one for both and
+  went to the leader; now each has his own (`ink_of`), and he who comes back is clean.
+- **Warp holes, quicksand** with two players: see "Who is dead" in `../COOP.md`. While one flies through Wily 1's holes the other falls into the lava, as in
+  Galaxy Man's stage: a hole takes one at a time.
+
+Not played: real online matches through these rooms; the teleporter at a segment's end.
 
 ## Pixel order
 

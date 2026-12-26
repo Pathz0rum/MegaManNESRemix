@@ -153,7 +153,10 @@ static uint32_t bass_color(int index,const Mm6ProtoBody *b) {
     if(b->weapon==0x38)return index==2?0xff7b00f7u:mm6_bass_color(index);   /* Treble Boost (weapon 17) */
     return b->weapon && (index==2 || index==3)?cyc_render_color_value(b->palette[index]):mm6_bass_color(index);
 }
+/* [MM9] an octopus' ink (mm6_gimmicks9x.h: ink) is on him: grey outline, all else black. His own art does not ask the palette for most colours. */
+static int inked(const Mm6ProtoBody *b){return b->palette[1]==0 && b->palette[2]==15 && b->palette[3]==15;}
 static uint32_t plain_color(int index,const Mm6ProtoBody *b) {
+    if(b->who!=MM6_BODY_HAIR && inked(b))return cyc_render_color_value(index==1?0:15);
     if(b->who==MM6_CHAR_BASS)return bass_color(index,b);
     if(b->who==MM6_BODY_HAIR)return cyc_render_color_value(index==MM6_HAIR_BLUE?(b->palette[1]==15?b->palette[3]==15?15:0x11:b->palette[1]):index==6?0x30:index==7?b->palette[7]:b->palette[index<4?index:1]);   /* [HAIR] MM6's colours */
     const CycProtoAtlas *atlas=mm6_proto_atlas();uint32_t c=atlas->colors[index-1];

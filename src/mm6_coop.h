@@ -41,6 +41,7 @@ int mm6_coop_scene_drawn(void);
  * _pressed: what either player just pressed while they had no input (a message that waits for a button).
  * _solo: from the frame's end, every frame of a ride with one seat: the leader has it, the other beams out until it is over.
  * _bytes: at both ends of a player's turn: the bytes a gimmick keeps for one player (up to 16; one gimmick a stage).
+ *   _bytes_of: where they are kept for this seat (seat 0's in the gimmick's own place), for one that does not swap them.
  * _touch: at the frame's end: act() for the leader, then _other; 1 when one of them did it.
  * MM6_EACH_PLAYER: the statement for this player, then for the other in slot 0's place (never leave it by break, return
  *   or goto). _swap is its half: the other player in; the second call puts him back.
@@ -63,6 +64,7 @@ int mm6_coop_held(void);
 int mm6_coop_pressed(void);
 void mm6_coop_solo(void);
 void mm6_coop_bytes(uint8_t *at,int count);
+uint8_t *mm6_coop_bytes_of(int seat,uint8_t *at);
 int mm6_coop_touch(int (*act)(void));
 int mm6_coop_swap(void);
 int mm6_coop_other(int (*act)(void));

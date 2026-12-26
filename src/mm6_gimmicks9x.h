@@ -79,23 +79,33 @@ static int on_warp_crush(uint16_t addr)
  * another weapon (800B5FBC) or starts again. IK_ON = the weapon in hand + 1, IK_SKIN = the colour of his face before. MM6 puts
  * the weapon's colours back by itself (menu, charging), so they are looked at every frame. (The
  * bytes are ones that Splash Woman leaves alone: MS_F, MS_G.) */
-enum { IK_ON = 11, IK_SKIN, IK_GREY = 0x00, IK_BLACK = 0x0F };
+enum { IK_ON = 11 /* and the skin after it */, IK_SKIN, IK_GREY = 0x00, IK_BLACK = 0x0F };
+/* (co-op: each has his own ink. It is an object's code that hits: the weapon in $0699 is still the leader's there) */
+static uint8_t *ink_of(int seat) { return mm6_coop_bytes_of(seat, sram() + IK_ON); }
 static void ink_hit(void)
 {
-    uint8_t *m = sram();
+    const int seat = mm6_coop_seat();
+    uint8_t *m = ink_of(seat);
     if (!pl_alive()) return;
-    if (!m[IK_ON]) m[IK_SKIN] = R(0x0377);
-    m[IK_ON] = (uint8_t)(R(0x0699) + 1);
+    if (!m[0]) m[1] = R(0x0377);
+    m[0] = (uint8_t)(mm6_coop_read(seat, 0x0699) + 1);
 }
 static int shark_on(void);                               /* Wily 2 (its octopuses are on page 5): from page 26 the bytes are the shark's */
-static void ink_off(void) { uint8_t *m = sram(); if (m[IK_ON]) { m[IK_ON] = 0; W(0x0377, m[IK_SKIN]); W(0x46, 1); } }
-static void ink(void)
+static void ink_off_1(void) { uint8_t *m = ink_of(mm6_coop_seat()); if (m[0]) { m[0] = 0; W(0x0377, m[1]); W(0x46, 1); } }
+static void ink_off(void) { MM6_EACH_PLAYER ink_off_1(); }
+static void ink_1(void)
 {
-    uint8_t *m = sram();
-    if (!m[IK_ON]) return;
-    if (!pl_alive() || R(0x0699) + 1 != m[IK_ON]) { ink_off(); return; }
+    const int seat = mm6_coop_seat();
+    uint8_t *m = ink_of(seat);
+    if (!m[0]) return;
+    if (!pl_alive() || mm6_coop_read(seat, 0x0699) + 1 != m[0]) { ink_off_1(); return; }
     if (R(0x0371) == IK_GREY && R(0x0372) == IK_BLACK && R(0x0373) == IK_BLACK && R(0x0377) == IK_BLACK) return;
     W(0x0371, IK_GREY); W(0x0372, IK_BLACK); W(0x0373, IK_BLACK); W(0x0377, IK_BLACK); W(0x46, 1);
+}
+static void ink(void)
+{
+    if (mm6_coop_ready()) for (int seat = 0; seat < 2; ++seat) if (!mm6_coop_live(seat)) ink_of(seat)[0] = 0;   /* he comes back clean */
+    MM6_EACH_PLAYER ink_1();
 }
 /* Jewel Man's mini-boss room (and the special stage's): a shutter opens from below, a cell every 4 frames, when he stands before it
  * (not while the mini-boss lives) */

@@ -439,6 +439,7 @@ void mm6_coop_bytes(uint8_t *at,int count){
     if(!mm6_coop_ready() || C.owner!=1)return;
     for(int i=0;i<count && i<16;i++){uint8_t v=at[i];at[i]=C.bytes[i];C.bytes[i]=v;}
 }
+uint8_t *mm6_coop_bytes_of(int seat,uint8_t *at){return mm6_coop_ready() && seat==1?C.bytes:at;}
 int mm6_coop_touch(int (*act)(void)){
     if(!mm6_coop_ready())return act();
     return !mm6_coop_busy() && (act() || mm6_coop_other(act));
@@ -1102,7 +1103,9 @@ void mm6_coop_register(void){
     nes_mod_register_function_entry_plugin("mm6.coop.suspended-body",0xE482,suspended_body);
     nes_mod_register_function_entry_plugin("mm6.coop.rider-touch",0x8FAD,rider_touch);
     nes_mod_register_function_entry_plugin("mm6.coop.animation-stop",0xE24B,animation_stop);
-    nes_mod_register_function_entry_plugin("mm6.coop.dying",0x8E62,dying);
+    /* 8E64, not 8E62: the second instruction of his death. At the first other hooks may still save him (quicksand, a warp's flight), and this
+     * one ran before them: he was dead for co-op all the same (Wily 1's warp holes: both; found 2026-12-26). */
+    nes_mod_register_function_entry_plugin("mm6.coop.dying",0x8E64,dying);
     nes_mod_register_function_entry_plugin("mm6.coop.pit",0x8F03,dying);
     nes_mod_register_function_entry_plugin("mm6.coop.retry",0x8E83,retry);
     nes_mod_register_function_entry_plugin("mm6.coop.death-music",0xED40,death_music);

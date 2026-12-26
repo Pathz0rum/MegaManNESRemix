@@ -20,6 +20,10 @@ What reads or writes slot 0 (`$03A0`, `$03E5`...) means "the player whose turn i
   `_filter`, `_solo`, `MM6_EACH_PLAYER`...). Without co-op each of them does nothing.
 - a room or map that must open for both: `mm6_coop_wait_both()` (the ROOM EXITS option).
 
+**Who is dead**: `mm6.coop.dying` notes it at 38:8E64, the *second* instruction of MM6's death. Hooks at the first (8E62) may still save him: MM4's
+quicksand, Commando Man's sand, a warp hole's flight. Until 2026-12-26 it sat at 8E62 too and ran before them: a player in quicksand counted as dead while
+he played on, and both died in the wall between Wily 1's warp holes, so the stage could not be finished. A new hook that saves him belongs at 8E62.
+
 **Everything the game's course hangs on must be in a savestate**, also a variable that only lives from one hook to the next: online play steps back a
 few frames and plays them again, and the computers compare their states. A small variable: `MM6_KEEP("module.name", variable)` in a constructor
 (`src/mm6_keep.h`). Things that were wrong and will be again:

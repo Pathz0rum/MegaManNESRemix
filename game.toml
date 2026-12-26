@@ -217,9 +217,9 @@ crc32 = 0x02204B18
 
 [[mod_function_hook]]
 id = "mm6.coop.dying"
-addr = 0x8E62
+addr = 0x8E64
 length = 8
-crc32 = 0x1891EAA3
+crc32 = 0x45F6C446
 
 [[mod_function_hook]]
 id = "mm6.coop.pit"
