@@ -477,6 +477,7 @@ static void sk_draw(int s)
     }
     bt_end("shark");
 }
+static int shark_on(void) { return sram()[SM_ON] == SM_MAGIC; }
 /* once a frame in Wily 2: the shark's picture, the camera and how far Mega Man can go */
 static void shark_tick(int s)
 {
@@ -484,7 +485,7 @@ static void shark_tick(int s)
     const int cam = CAM_X;
     if (cam >= 26 * 256 && cam < 28 * 256 && !R(0x71)) W(0x71, 3);   /* (he starts again in the corridor, out of reach of the scroll objects that would set it) */
     if (m[SM_ON] != SM_MAGIC) return;
-    if (cam >= 26 * 256 || cam < 22 * 256) { m[SM_ON] = 0; return; }   /* he starts again in the corridor */
+    if (cam >= 26 * 256 || cam < 22 * 256) { m[SM_ON] = m[IK_ON] = 0; return; }   /* he starts again in the corridor (IK_ON: the ink's byte again) */
     if (cyc_mod_isolated() || R(0x51) || R(0x0698) || (R(O_TYPE + 0x16) != 0x80 && R(O_TYPE) != 3 && R(O_TYPE) != 4)) return;
     if (m[SM_STATE] == SS_BEATEN && m[SM_PART] < 3 && cam < (26 - m[SM_PART]) * 256) {   /* the next part comes into view */
         const int p = ++m[SM_PART];
@@ -672,6 +673,7 @@ static void ai_shark(Obj *o)
         if (abs(d) > 3 || !b5w_player_free() || R(O_XPAGE) != page || (m[SM_ON] == SM_MAGIC && m[SM_PART] != part)) return;
         if (d) { W(0x71, 0); W(0x56, d > 0 ? d - 1 : (d + 1) & 255); W(0x57, d == -1 ? page : R(0x57)); return; }   /* (the room exactly: the input lock keeps the camera where it is) */
         if (m[SM_ON] != SM_MAGIC) {                      /* the tail, or a test that starts further on */
+            ink_off();
             for (int i = 0; i < 16; ++i) m[i] = 0;
             m[SM_ON] = SM_MAGIC; m[SM_PART] = (uint8_t)part; m[SM_Y] = k_sk_home[part]; m[SM_LIT] = part == 1 ? 0 : SHK_FULL;
             m[SM_A] = part == 1 ? 32 : part == 2 ? 22 : 40; m[SM_B] = part == 1 ? 37 : 22;
@@ -1141,6 +1143,7 @@ static void wily_part(Obj *o)
         if (!o->aux) {
             en_hold(o, 27);
             o->y += o->vy; o->vy += 0x40;
+            if (o->y < 12 * 256) o->y = 12 * 256;                    /* (from a high capsule he jumps out of the picture, where MM6 takes objects away: no clear) */
             if (o->vy < 0 || px(o->y) < WM_FLOOR) return;
             o->y = WM_FLOOR * 256; o->aux = 1; o->timer = 0;
             return;
@@ -1456,6 +1459,8 @@ static void ai_wily(Obj *o)
         if (t >= 93 && !wm_parts()) { wm_go(o, WS_FADE); break; }
         goto there; }
     default:                                             /* WS_FLED: Wily runs */
+    out:
+        if (!o->aux) { const int s = child(o, px(o->x), px(o->y), 0, WP_WILY); if (s >= 0) { en_set_speed(s, 0, -0x600); o->aux = 1; } }   /* (no slot free: the next frame) */
         break;
     there:                                               /* the capsule can be hit and hurts */
         o->x = (x0 + (wm_get(WM_XH) >> 8) + 1) * 256; o->y = ((wm_get(WM_YH) >> 8) + 6) * 256;
@@ -1463,8 +1468,8 @@ static void ai_wily(Obj *o)
         { const int hp = wm_hit(o, 57, 3); if (hp >= 0) o->hp = hp - 1; else o->hp = (int8_t)R(O_HP + 8); }
         if (o->hp >= 0) break;
         wm_boom(o, px(o->x), px(o->y));
-        { const int s = child(o, px(o->x), px(o->y), 0, WP_WILY); if (s >= 0) en_set_speed(s, 0, -0x600); }
         W(0x0642, 0); m[WM_LIT] = 0; harmless(o);
         wm_go(o, WS_FLED);
+        goto out;
     }
 }

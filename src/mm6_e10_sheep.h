@@ -204,9 +204,13 @@ enum { RZ_INIT, RZ_ON, RZ_RIDDEN, RZ_LOOSE, RZ_FALL, RS_NEW = 0x80, RS_WAIT, RS_
 static int ride_slot(int s, int type) { return s >= FIRST_SLOT && s <= LAST_SLOT && en_slot_kind(s) == T_RIDE10 && R(O_TYPE + s) == type && R(O_PHASE + s) && R(O_PHASE + s) < RW_NEW; }
 static int ride_segment(Obj *o, int root, int phase)
 {
-    int left = 0;                                        /* two of MM6's places stay free for its waves */
-    for (int s = FIRST_SLOT; s <= LAST_SLOT; ++s) left += !R(O_TYPE + s);
-    if (left <= 2) return 0xFF;
+    int left = 0, keep = 2;                              /* two of MM6's places stay free for its waves */
+    if (mm6x_x9_stage(o->stage) == MM6X_X9_MM10 + 4 && px(o->x) >> 8 == 15) keep = 6;   /* and one for each of the four steps over the pit to come */
+    for (int s = FIRST_SLOT; s <= LAST_SLOT; ++s) {
+        left += !R(O_TYPE + s);
+        if (keep > 2 && (en_slot_kind(s) == T_STAND10 || en_slot_kind(s) == T_STAND10L)) --keep;
+    }
+    if (left <= keep) return 0xFF;
     const int c = child(o, px(o->x), px(o->y), 0, phase);
     if (c < 0) return 0xFF;
     W(O_AUX + c, root); en_set_speed(c, 0xFF, 0); W(O_TIMER + c, phase == RS_NEW ? 0 : 24);

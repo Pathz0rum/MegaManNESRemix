@@ -1687,6 +1687,7 @@ int en_offscreen(const Obj *o)
         if (t == 0x4A || t == 0x4B || t == 0x78 || t == 0xAB || t == 0xBA) return 0;
         m = (o->kd->sflags & 0x08) ? 48 : 0;
     }
+    if (o->kd->game == 9 && mm6_en9x_owned(o->kd->type, o->slot)) return 0;
     if (o->kd->game == 9) { int g = mm6_en9x_margin(o->kd->type); if (g >= 0) m = g; }
     return y < 0 || y >= 0xF8 || sx < 4 - (m > l ? m : l) || sx > 255 + (m > r ? m : r);
 }

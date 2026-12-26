@@ -35,6 +35,8 @@ static void ai_buwn(Obj *o)
  * by mm6_en9x_tick: the hole he entered can scroll out of the picture. */
 enum { WR_TIME = 8, WR_TO, WR_XS, WR_YS, WR_XF, WR_YF };   /* stage RAM: frames left, the placement he flies to, speeds (1/256 px: hi, lo) */
 enum { WARP_FRAMES = 32 };
+/* where a flight can be: Galaxy Man's stage and Wily 1's swing (page 18). Not all of Wily 1: its boss has WR_TIME as PM_WALL. */
+static int warps(int s) { return s == 2 || (s == 8 && R(O_XPAGE) == 18); }
 static void ai_warp(Obj *o)
 {
     W(O_INBOX + o->slot, 0);
@@ -42,7 +44,11 @@ static void ai_warp(Obj *o)
     o->cls = 0; o->right = 0; o->hidden = 0;
     uint8_t *m = sram();
     const int s = mm6x_x9_stage(o->stage);
-    if (m[WR_TIME]) { en_hold(o, 3 + o->timer / 3 % 3); o->timer = (o->timer + 1) % 9; return; }   /* (white while he flies) */
+    if (m[WR_TIME]) {                                        /* white while he flies; the pad is off before he moves (co-op: mm6_en9x_tick) */
+        if (!mm6_coop_ready()) held_input(0);
+        en_hold(o, 3 + o->timer / 3 % 3); o->timer = (o->timer + 1) % 9;
+        return;
+    }
     o->timer = (o->timer + 1) & 15;
     en_hold(o, o->timer >> 3);
     /* below the picture MM6 has already taken his life (38:8EFC, y >= $F0): he would fly, land and die there (found 2026-12-24) */
@@ -61,6 +67,14 @@ static void ai_warp(Obj *o)
         return;
     }
 }
+/* MM6 crushes him where the line goes through a wall (Wily 1: 32 px of it between the holes; found 2026-12-26). 38:8E62: he dies */
+static int on_warp_crush(uint16_t addr)
+{
+    (void)addr;
+    const int k = mm6_crossover_current();
+    if (cyc_mod_isolated() || k < 0 || !mm6x_is_x9(k) || !warps(mm6x_x9_stage(k)) || !sram()[WR_TIME] || !pl_alive()) return 0;
+    return 1;
+}
 /* The octopus' ink (80076CD8 -> 800B6534, effect $0E): Mega Man is black with a grey outline and a dark face until he takes
  * another weapon (800B5FBC) or starts again. IK_ON = the weapon in hand + 1, IK_SKIN = the colour of his face before. MM6 puts
  * the weapon's colours back by itself (menu, charging), so they are looked at every frame. (The
@@ -73,11 +87,13 @@ static void ink_hit(void)
     if (!m[IK_ON]) m[IK_SKIN] = R(0x0377);
     m[IK_ON] = (uint8_t)(R(0x0699) + 1);
 }
+static int shark_on(void);                               /* Wily 2 (its octopuses are on page 5): from page 26 the bytes are the shark's */
+static void ink_off(void) { uint8_t *m = sram(); if (m[IK_ON]) { m[IK_ON] = 0; W(0x0377, m[IK_SKIN]); W(0x46, 1); } }
 static void ink(void)
 {
     uint8_t *m = sram();
     if (!m[IK_ON]) return;
-    if (!pl_alive() || R(0x0699) + 1 != m[IK_ON]) { m[IK_ON] = 0; W(0x0377, m[IK_SKIN]); W(0x46, 1); return; }
+    if (!pl_alive() || R(0x0699) + 1 != m[IK_ON]) { ink_off(); return; }
     if (R(0x0371) == IK_GREY && R(0x0372) == IK_BLACK && R(0x0373) == IK_BLACK && R(0x0377) == IK_BLACK) return;
     W(0x0371, IK_GREY); W(0x0372, IK_BLACK); W(0x0373, IK_BLACK); W(0x0377, IK_BLACK); W(0x46, 1);
 }
@@ -181,12 +197,82 @@ static void shutters_left(int k)
         }
     }
 }
+static int has_kind(int s, int type)
+{
+    for (int i = 0; i < s_st[s].def.nkinds; ++i) if (s_kind[s_st[s].kind[i] - MM6_EN9X_KBASE].type == type) return 1;
+    return 0;
+}
 /* once a frame in an MM9 stage */
+/* MM9's and MM10's water ($800B4B24 / $80072540: gravity $40 x 35 / 100 = $16 a frame while any of him is in it, $800B9458 / $80078568).
+ * MM6 ($064B, the cell at his head: 38:86D7) has $18, and $40 as soon as his head is out, so he came 15 px short of the way out of the pool in
+ * Endless Attack's segment 18. $16 as $18 $18 $18 $10: a fraction of 0 is standing (38:8441), its low digit 4 or C says when A may cut the jump
+ * short (38:845F). */
+static void water_1(int k)
+{
+    const int v = (int16_t)(R(O_VX) << 8 | R(O_VXSUB)), y = R(O_Y) + HEAD - 1;   /* (his y speed is there) */
+    if (!pl_alive() || R(0x94) != 7 || R(0x58) || R(O_YPAGE) || v >= 0x6C0 || !R(O_VXSUB)) return;
+    const int in = R(0x64B) == 8;
+    if (!in && (y >= 240 || en_tile(k, R(O_XPAGE) << 8 | R(O_X), y) != 8)) return;
+    const int to = v - (in ? 0 : 0x28) - (R(0xF3) & 3 ? 0 : 8);
+    W(O_VX, (uint8_t)(to >> 8)); W(O_VXSUB, (uint8_t)to);
+}
+static void water_gravity(int k) { MM6_EACH_PLAYER water_1(k); }
+/* A ladder that hangs from a ceiling (Endless Attack's segments 13, 25 and 33 of MM9's; MM10's Wily 4 and 5): MM9 tries his whole body against the
+ * walls after each step up ($800ADB54) and he stops with his head at it; MM6 only looks for the ladder's end, put him into the ceiling and
+ * crushed him (found 2026-12-26) */
+static void ladder_top_1(int k)
+{
+    const int x = R(O_XPAGE) << 8 | R(O_X), y = R(O_Y), top = y - HEAD, at = en_tile(k, x, y);   /* (3, 4: a ladder's top, a ladder) */
+    if (!pl_alive() || R(0x94) != 4 || R(0x58) || R(O_YPAGE) || top < 0 || en_tile(k, x, top) != 1 || (at != 3 && at != 4)) return;
+    W(O_Y, (uint8_t)((top | 15) + 1 + HEAD)); W(O_YSUB, 0);
+}
+static void ladder_top(int k) { MM6_EACH_PLAYER ladder_top_1(k); }
+/* Two places need the reach MM9 gives him ($160 a frame in the air, $800B50B4, against MM6's $14C; a fall from a ladder that starts at rest,
+ * against $CC): Endless Attack's segment 13 (ladders over spikes: he came 2 px short) and Wily 2's page 8 (the spikes before the shaft: 2 px;
+ * found 2026-12-26). Only there: everywhere else his own speed is enough. (Segment 20's pits need Rush in MM9 too) */
+static void reach_1(int k, int e)
+{
+    if (!pl_alive() || R(0x94) != 7 || R(0x95) || R(0x58) || R(O_YPAGE)) return;
+    const int pad = R(0x40) & 3, t = en_tile(k, R(O_XPAGE) << 8 | R(O_X), R(O_Y));   /* (1 right, 2 left) */
+    const int more = e >= 0 ? 0x14 : 0x40;               /* (the shaft: the wall over it holds him at x 88, and with $160 he is still .4 px short) */
+    if (pad == 1 || pad == 2) en_push_player(k, pad == 1 ? more : -more);
+    if (e == 13 && R(O_VX) == 1 && R(O_VXSUB) == 0x0C && (t == 3 || t == 4)) { W(O_VX, 0); W(O_VXSUB, 0x48); }   /* his first frame off it (not $4C: $10C would come again) */
+}
+static void reach(int k, int s)
+{
+    const int e = s - SPECIAL - 1;
+    if (e == 13 || (s == 9 && R(0x57) == 8)) MM6_EACH_PLAYER reach_1(k, e);
+}
+/* A pit in the left half of a page that leads down, with the picture still on its way there (Endless Attack's segment 1): MM6 goes to the page
+ * after the camera's (3E:D5AA, D7B2), so he came out in the page he had left, half a picture off. The camera runs on to the page's edge at MM6's
+ * most, 8 px a frame, as soon as he is in the pit, and he waits at the bottom for it. The px to scroll now, or 0 (38:8C09, mm6_jetski5.c). */
+int mm6_en9x_pit_cam(void)
+{
+    const int k = mm6_crossover_current(), s = k < 0 ? -1 : mm6x_x9_stage(k), p = R(O_XPAGE);
+    if (s < 0 || !R(0x56) || R(0x57) + 1 != p || R(0x94) != 7 || R(0x58) || R(O_YPAGE) || R(O_Y) < 144 || R(O_VX) & 0x80 || !pl_alive() || !mm6x9_down(s, p)) return 0;
+    const int x = p << 8 | R(O_X);
+    for (int y = R(O_Y) + HEAD; y < 240; y += 8) if (en_solid(en_tile(k, x - 7, y)) || en_solid(en_tile(k, x + 7, y))) return 0;
+    if (R(O_Y) > 0xDC) W(O_Y, 0xDC);                        /* (the way out is at $E3) */
+    const int left = 256 - R(0x56);
+    return left < 8 ? left : 8;
+}
+
+/* Wily 2's page 20: its way on goes left over the ceiling into page 19, so both scroll as one room, but the ladder down to page 18 is on the
+ * floor below, at x 40. The picture followed him to it, up to 30 px into page 19, and stayed that far off in the rooms after it. Under the
+ * ceiling (rows 5-14) it stays where the ladders let him in, at the page's edge (38:8C09, mm6_jetski5.c; found 2026-12-26). */
+int mm6_en9x_cam_held(void)
+{
+    const int k = mm6_crossover_current(), s = k < 0 ? -1 : mm6x_x9_stage(k);
+    return s == 9 && R(O_XPAGE) == 20 && R(0x57) == 20 && !R(0x56) && !R(O_YPAGE) && R(O_Y) >= 72;
+}
+
 void mm6_en9x_tick(int k)
 {
     const int s = mm6x_x9_stage(k);
+    if (s >= 0) { water_gravity(k); ladder_top(k); }
+    if (s >= 0 && s < MM6X_X9_MM10) reach(k, s);
     if (s == 4 || s == SPECIAL) shutters(k);
-    for (int i = FIRST_SLOT; (s == 0 || s == SPECIAL) && i <= LAST_SLOT; ++i)  /* the dragon's room: MM9's gate does not react while it lives */
+    for (int i = FIRST_SLOT; (s == 0 || s == 8 || s == SPECIAL) && i <= LAST_SLOT; ++i)  /* the dragon's room: MM9's gate does not react while it lives */
         if (en_slot_kind(i) == T_DRAGON) MM6_EACH_PLAYER if (R(O_XPAGE) == R(0x57) && R(O_X) > 0xE8) W(O_X, 0xE8);
     if (s == 3 && !en_room_scroll()) MM6_EACH_PLAYER if (pl_alive() && !R(0xAD) && R(0x94) > 2 && R(0x94) != 4 && !R(O_YPAGE)) {
         /* Tornado Man's wind (zone map 802775F8, handlers 800A0C4C / 800A0DA0 / 800A0E8C): $80 to the left in the upper rooms and to
@@ -195,24 +281,27 @@ void mm6_en9x_tick(int k)
         if (p >= 16 && p <= 25) en_push_player(k, p <= 20 ? -0x80 : 0x80);
     }
     if (s == 5 && s_st[s].ok) { bubble_lift(k); ink(); }
+    if (s > SPECIAL && s < MM6X_X9_MM10 && s_st[s].ok && has_kind(s, T_OCTOPUS)) ink();   /* Endless */
     if (s == 9) shutters_left(k);
-    if (s == 9 && s_st[s].ok) shark_tick(s);
+    if (s == 9 && s_st[s].ok) { if (!shark_on()) ink(); shark_tick(s); }
     if (s == 10) { float_area(s); shutters_down(k); if (s_st[s].ok) twin_draw(s); }
     if (s == 11 && s_st[s].ok) wily_draw(s);
     if (s >= MM6X_X9_MM10) { fort_tick(k); e10_tick(k, s - MM6X_X9_MM10); }
-    if (s != 2 || !s_st[s].ok) return;
+    if (!warps(s) || !s_st[s].ok) return;
     uint8_t *m = sram();
     if (!m[WR_TIME] || mm6_coop_leading()) return;
     if (!pl_alive()) { m[WR_TIME] = 0; return; }
-    int32_t x = en_get_x(0) + (int16_t)(m[WR_XS] << 8 | m[WR_XF]), y = en_get_y(0) + (int16_t)(m[WR_YS] << 8 | m[WR_YF]);
-    int vy = 0;
-    if (!--m[WR_TIME]) {
-        const Mm2Obj *b = &s_st[s].obj[m[WR_TO]];
-        x = (b->screen * 256 + b->x) * 256; y = (b->y - 16 - HEAD) * 256; vy = -0x700;
-    }
+    /* the place by the time left, not from where he is: the frame's own move (a jump held through the hole: 5 px a frame) took him
+     * out of the picture at Wily 1's upper hole (found 2026-12-26) */
+    const Mm2Obj *b = &s_st[s].obj[m[WR_TO]];
+    const int left = --m[WR_TIME], vy = left ? 0 : -0x6FF;
+    int32_t x = (b->screen * 256 + b->x) * 256 - (int16_t)(m[WR_XS] << 8 | m[WR_XF]) * left;
+    int32_t y = (b->y - 16 - HEAD) * 256 - (int16_t)(m[WR_YS] << 8 | m[WR_YF]) * left;
+    if (!left) for (int i = WR_TO; i <= WR_YF; ++i) m[i] = 0;    /* (Wily 1's boss finds its own bytes clear) */
     W(O_XPAGE, (uint8_t)(x >> 16)); W(O_X, (uint8_t)(x >> 8)); W(O_XSUB, (uint8_t)x);
     W(O_YPAGE, (uint8_t)(y >> 16)); W(O_Y, (uint8_t)(y >> 8)); W(O_YSUB, (uint8_t)y);
-    /* his y speed is $05C8.$05B1; a rise whose fraction is not $xC is not cut short when A is not held (38:8456) */
+    /* his y speed is $05C8.$05B1; a rise whose fraction is not $xC is not cut short when A is not held (38:8456), and a fraction of 0
+     * is standing to MM6 (38:8441): from $F9.00 he landed in the air four frames on and rose 48 px, not 98; its own springs have .01 */
     W(O_VX, (uint8_t)(vy >> 8)); W(O_VXSUB, (uint8_t)vy);
     held_input(!m[WR_TIME]);
 }
@@ -641,8 +730,8 @@ static void bubble_lift(int k)
 __attribute__((constructor)) static void up9_register(void)
 {
     static const struct { const char *id; uint16_t addr; NESModFunctionEntryCallback cb; } h[] = {
-        {"mm6.mm9.up", 0xD60E, on_up9}, {"mm6.mm9.up-end", 0xD614, on_up9_end}};
-    for (int i = 0; i < 2; ++i)
+        {"mm6.mm9.up", 0xD60E, on_up9}, {"mm6.mm9.up-end", 0xD614, on_up9_end}, {"mm6.mm9.warp-crush", 0x8E62, on_warp_crush}};
+    for (int i = 0; i < 3; ++i)
         if (!nes_mod_register_function_entry_plugin(h[i].id, h[i].addr, h[i].cb) || !nes_mod_set_function_hook_enabled(h[i].id, 1))
             fprintf(stderr, "[mm9] hook %s not registered\n", h[i].id);
 }
@@ -836,16 +925,16 @@ static void draw_beams(int s);
 static void view_colours(int k, int s);
 void mm6_en9x_draw(int k)
 {
-    if (mm6x_x9_stage(k) == 11 && mm6_en9x_ready(k)) draw_beams(11);
+    if (mm6x_x9_stage(k) >= 11 && mm6x_x9_stage(k) < MM6X_X9_MM10 && mm6_en9x_ready(k)) draw_beams(mm6x_x9_stage(k));   /* (Wily 4, the special stage, Endless) */
     if (mm6x_x9_stage(k) >= 8 && mm6_en9x_ready(k)) view_colours(k, mm6x_x9_stage(k));
-    if (mm6x_x9_stage(k) == 4 && mm6_en9x_ready(k)) draw_swings(k, 4);
+    if ((mm6x_x9_stage(k) == 4 || mm6x_x9_stage(k) == 8) && mm6_en9x_ready(k)) draw_swings(k, mm6x_x9_stage(k));   /* (Wily 1 has one) */
     if (mm6x_x9_stage(k) == 3 && mm6_en9x_ready(k))         /* on a rope platform: MM9's pictures of him in his place (ai_turner) */
         for (int s = 8; s <= 0x15; ++s)
             if (en_slot_kind(s) == T_ROLL && R(O_PHASE + s) == RO_TURN && R(O_AUX + s) <= 1 && !(R(O_FLAGS + s) & 1)) {
                 if (R(O_FLAGS) & 1) W(O_FLAGS + s, R(O_FLAGS + s) | 1);   /* (his blink) */
                 W(O_FLAGS, R(O_FLAGS) | 1);
             }
-    if (mm6x_x9_stage(k) == 2 && mm6_en9x_ready(k) && sram()[WR_TIME]) W(O_FLAGS, R(O_FLAGS) | 1);
+    if (warps(mm6x_x9_stage(k)) && mm6_en9x_ready(k) && sram()[WR_TIME]) W(O_FLAGS, R(O_FLAGS) | 1);
 }
 /* [WIDE] may come into play in a wide picture's sides (side_kind, mm6_enemies.c): the enemies and platforms */
 int mm6_en9x_side(uint8_t type)
@@ -860,5 +949,7 @@ int mm6_en9x_side(uint8_t type)
     }
     return type < T_ITEM;
 }
+/* a part that goes only with its owner (a seesaw's platforms with the pod, ai_seesaw10): not at the picture's edge by itself */
+int mm6_en9x_owned(uint8_t type, int slot) { return type == T_SEESAW10 && R(O_PHASE + slot) >= 0x80; }   /* [MM10] */
 /* how far outside the picture (px) a kind is kept */
-int mm6_en9x_margin(uint8_t type) { return pump10(type) ? 64 : type == T_DRAGON ? 255 : type == T_BIRD10 ? 64 : type == T_SENSOR10 || type == T_PRESS10 ? 40 : type == T_VENT10 ? 96 : type == T_SWING || type == T_ROLL || type == T_MOVE || type == T_DRAW ? 72 : type == T_SAUCER || type == T_CAR10 ? 72 : type == T_LAVA || type == T_FLOW || type == T_BRICK || type == T_CBLOCK10 || type == T_LOCKER10 || type == T_LOCKERW10 || type == T_PAINTER || type == T_PROP || type == T_PUSHER || type == T_SHARK || type == T_TWIN || type == T_WILY ? 40 : type == T_UMBRELLA || type == T_FISH ? 32 : type == T_WARP || type == T_SCISSORS || type == T_BALLOON || type == T_WHEEL ? 24 : type == T_MACHINE10 ? 40 : type == T_BLOCK10 ? 40 : type == T_CAPSULE10 ? 40 : type == T_CRAB10 ? 128 : -1; }
+int mm6_en9x_margin(uint8_t type) { return type == T_STAND10 || type == T_STAND10L ? 40 : pump10(type) ? 64 : type == T_DRAGON ? 255 : type == T_BIRD10 ? 64 : type == T_SENSOR10 || type == T_PRESS10 ? 40 : type == T_VENT10 ? 96 : type == T_SWING || type == T_ROLL || type == T_MOVE || type == T_DRAW || type == T_SEESAW10 ? 72 : type == T_SAUCER || type == T_CAR10 ? 72 : type == T_LAVA || type == T_FLOW || type == T_BRICK || type == T_CBLOCK10 || type == T_LOCKER10 || type == T_LOCKERW10 || type == T_PAINTER || type == T_PROP || type == T_PUSHER || type == T_SHARK || type == T_TWIN || type == T_WILY ? 40 : type == T_UMBRELLA || type == T_FISH ? 32 : type == T_WARP || type == T_SCISSORS || type == T_BALLOON || type == T_WHEEL ? 24 : type == T_MACHINE10 ? 40 : type == T_BLOCK10 ? 40 : type == T_CAPSULE10 ? 40 : type == T_CRAB10 ? 128 : -1; }

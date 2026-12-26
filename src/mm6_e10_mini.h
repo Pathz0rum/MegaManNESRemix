@@ -74,6 +74,7 @@ static void mini_gate(int k, int p, int to, int vert, int at, int open, int all)
 }
 /* room: the page of the pair with a boss who keeps him in (0 none) */
 static const struct { uint8_t st, page, to, vert, at, room; } k_gate10[] = {
+    {0, 9, 10, 0, 9, 0},                                 /* Blade Man: into the fort's room */
     {4, 11, 12, 1, 1, 0}, {5, 4, 5, 1, 6, 0}, {5, 15, 16, 1, 6, 0}, {7, 8, 9, 0, 9, 9}, {7, 9, 10, 0, 9, 9},
     {8, 3, 4, 0, 9, 4}, {8, 4, 5, 0, 9, 4}, {8, 26, 30, 1, 6, 0}, {8, 43, 44, 0, 9, 0}, {8, 44, 45, 0, 9, 45},   /* Wily's castle */
     {9, 7, 8, 0, 9, 8}, {9, 8, 9, 0, 9, 8}, {9, 12, 13, 1, 1, 0}, {9, 28, 29, 0, 9, 0}, {9, 29, 30, 1, 6, 0},
@@ -83,7 +84,7 @@ static const struct { uint8_t st, page, to, vert, at, room; } k_gate10[] = {
 };
 static void mini_tick(int k, int st)
 {
-    if (st != 4 && st != 5 && (st < 7 || st > 13 || st == 11)) return;
+    if (st && st != 4 && st != 5 && (st < 7 || st > 13 || st == 11)) return;
     if (!en_player_placed()) {                           /* a restart: MM10 loads its map again */
         mm6_crossover_unswitch_group(k, M10_SW_EXIT); mm6_crossover_unswitch_group(k, M10_SW_GOAL); mm6_crossover_unswitch_group(k, M9_SW_SHUT);
         if (st == 7 || st == 9) sram()[MINI_DONE] = 0;
@@ -91,6 +92,9 @@ static void mini_tick(int k, int st)
     }
     if (!pl_alive() || R(O_YPAGE) || R(0x58) || R(0xF9)) return;
     const int p = R(O_XPAGE), x = R(O_X), y = R(O_Y), archive = st == 8 && sram()[13] == 1;   /* (mm6_c10_archive.h: ARM_ON) */
+    /* Strike Man's two goals have the same crossbar, so its cells share their ids: out of the first room it opens again, or the second goal
+     * is shut before he is in, and he stands on it for ever */
+    if (st == 5 && p != 5 && p != 16 && mm6x_group_on(k, M10_SW_GOAL)) mm6_crossover_unswitch_group(k, M10_SW_GOAL);
     for (unsigned i = 0; i < sizeof k_gate10 / sizeof k_gate10[0]; ++i) {
         const int a = k_gate10[i].page, b = k_gate10[i].to, at = k_gate10[i].at, room = k_gate10[i].room;
         if (k_gate10[i].st != st || (p != a && p != b)) continue;

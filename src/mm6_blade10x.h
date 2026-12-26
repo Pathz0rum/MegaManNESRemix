@@ -313,6 +313,8 @@ static void ai_spider10(Obj *o)
  * The pod's timer: frames to wait, or while it turns the arms their speed / $40. */
 enum { SS_INIT, SS_IDLE, SS_ROLL, SS_BLINK, SS_BACK, SS_PLAT = 0x80 };
 enum { SS_TILT = 0x1300, SS_ARM = 32 };
+/* its ground: spikes too (their cells are solid in MM10, $0801; Punk's stage has it roll over their points) */
+static int ss_ground(const Obj *o, int x, int y) { const int c = y < 0 ? 0 : en_tile(o->stage, x, y); return en_solid(c) || c == 15; }
 static void ai_seesaw10(Obj *o)
 {
     if (o->phase >= SS_PLAT) {
@@ -338,8 +340,10 @@ static void ai_seesaw10(Obj *o)
     if (o->phase == SS_INIT) {
         const int i = placed(o);
         if (i < 0) { o->fate = 2; return; }
-        o->aux = i; settle(o);
-        o->y = (int32_t)(feet(o) - 11) * 256; o->x += 32 * 256;
+        o->aux = i;
+        int fy = feet(o);
+        if (ss_ground(o, px(o->x), fy - 1)) fy = (fy - 1) & ~15; else while (fy < 240 && !ss_ground(o, px(o->x), fy)) ++fy;
+        o->y = (int32_t)(fy - 11) * 256; o->x += 32 * 256;
         o->vy = -SS_TILT; o->vx = 0; o->hp = 0; o->phase = SS_IDLE; o->timer = 240;
         for (int k = 0; k < 2; ++k) {
             const int c = child(o, px(o->x), px(o->y), 0, SS_PLAT | k);
@@ -350,11 +354,11 @@ static void ai_seesaw10(Obj *o)
     const int32_t home = ((b->screen * 256 + b->x) + 32) * 256;
     o->cls = 0; o->hidden = 0;
     W(O_INBOX + o->slot, 0);
-    /* the arms: hp 1 = told to turn over; 2-5 the 4 frames' wait; 6 turning, at timer x $40 */
+    /* the arms: hp 1 = told to turn over; 2-5 the 4 frames' wait; 6 / 7 turning (down / up), at timer x $40 */
     if (o->hp == 1) { o->hp = 2; o->phase = SS_ROLL; o->vx = left ? -0x100 : 0x100; SND10(SE10_SEESAW); }   /* ($800AA974) */
-    else if (o->hp >= 2 && o->hp < 6) { if (++o->hp == 6) o->timer = 4; }
-    else if (o->hp == 6) {
-        const int to = o->vy < 0 ? SS_TILT : -SS_TILT;
+    else if (o->hp >= 2 && o->hp < 6) { if (++o->hp == 6) { o->timer = 4; if (o->vy > 0) o->hp = 7; } }
+    else if (o->hp >= 6) {                                /* (the way is chosen once: past level the angle's sign turns too) */
+        const int to = o->hp == 6 ? SS_TILT : -SS_TILT;
         o->vy += (to > 0 ? 0x40 : -0x40) * o->timer;
         if (o->timer < 16) ++o->timer;
         if (to > 0 ? o->vy >= to : o->vy <= to) { o->vy = to; o->hp = 0; }
@@ -369,7 +373,7 @@ static void ai_seesaw10(Obj *o)
         en_hold(o, left ? 4 + (R(0xF3) / 3 & 1) : 2 + (R(0xF3) / 3 & 1));
         o->x += o->vx;
         const int e = px(o->x) + (o->vx > 0 ? 44 : -44);
-        if (wall(o, e, px(o->y))) { o->x -= o->vx; o->vx = 0; }
+        if (ss_ground(o, e, px(o->y))) { o->x -= o->vx; o->vx = 0; }
         o->vx = o->vx * 253 / 256;
         if (abs(o->vx) < 0x80 && !o->hp) { o->vx = 0; o->phase = SS_IDLE; o->timer = 240; }
         break;

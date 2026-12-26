@@ -1376,6 +1376,13 @@ addr = 0xD614
 length = 8
 crc32 = 0x68366B21
 
+# [MM9] a warp hole's flight through a wall does not crush him (src/mm6_gimmicks9x.h)
+[[mod_function_hook]]
+id = "mm6.mm9.warp-crush"
+addr = 0x8E62
+length = 8
+crc32 = 0x1891EAA3
+
 [[mod_function_hook]]
 id = "mm6.grav5.draw"
 addr = 0xE263

@@ -343,6 +343,13 @@ static const Mm9End k_end10[MM6X_END10_STAGES] = {
     {22,  9, "RR",    5664, 2176, 1},
 };
 const Mm9End *mm6x10_end(int e) { return e >= 0 && e < MM6X_END10_STAGES ? &k_end10[e] : NULL; }
+/* page p's way on is down (its next page is the room below), and the room before it is on its left */
+int mm6x9_down(int s, int p)
+{
+    if (s < 0 || s >= NST || p < 1 || p + 1 >= k_route[s].pages) return 0;
+    const Route *r = &k_route[s];
+    return r->at[p + 1].x == r->at[p].x && r->at[p + 1].y == r->at[p].y + 1 && r->at[p - 1].y == r->at[p].y && r->at[p - 1].x + 1 == r->at[p].x;
+}
 /* an arena stage: the shutters between its rooms are columns 15 | 0 */
 static int is_arena(int s) { return (s >= END9 + MM6X_END9_SEGS && s < END9 + MM6X_END9_STAGES) || (s >= END10 + MM6X_END10_SEGS && s < END10 + MM6X_END10_STAGES); }
 
@@ -932,6 +939,7 @@ static int shutter10(int s, int p, int x, int y, unsigned b)
         return side ? (b >= 0x10 && b <= 0x1B) || (b >= 0x30 && b <= 0x3F) || (n == 10 && ((b >= 0xC0 && b <= 0xC7) || (b >= 0x50 && b <= 0x53) || (b >= 0xE0 && b <= 0xE7))) :
                (y > 13 || y < 2) && ((b >= 0x10 && b <= 0x1F) || (b >= 0x50 && b <= 0x57));
     if (k_route[s].door_page >= 0 && p >= k_route[s].door_page) return 0;
+    if (!n) return p == 9 && x == 15 && y >= 9 && y < 13;   /* Blade Man: into the fort's room */
     if (n == 7 && side && (p == 8 || p == 9 || p == 10)) return b >= 0x30 && b <= 0x3B;
     if (n == 4 && (p == 11 || p == 12)) return y > 13 || !y ? b >= 0x30 && b <= 0x33 : y == 1 && b >= 0x34 && b <= 0x37;
     if (n == 5 && (p == 4 || p == 5 || p == 15 || p == 16)) return y > 13 || !y ? (b >= 0x30 && b <= 0x33) || (b >= 0x50 && b <= 0x53) : y == 1 && ((b >= 0x34 && b <= 0x37) || (b >= 0x54 && b <= 0x57));
@@ -1302,7 +1310,7 @@ static int build_stage(int s)
                 }
                 /* [MM10] a mini-boss's shutters (blocks $10-$1B at a side, $30-$3B on Solar Man's stage; $30-$37, $50-$53 in a floor): but for
                  * the boss doors: switch cells, mm6_e10_mini.h opens them */
-                if (s > MM10 && shutter10(s, p, x, y, b)) { if (s != MM10 + 11) add_alt_at(s, p, x, y, M9_SW_SHUT, 0); else c->attr &= M9_WATER; }   /* (Wily 4 has none that move) */
+                if (s >= MM10 && shutter10(s, p, x, y, b)) { if (s != MM10 + 11) add_alt_at(s, p, x, y, M9_SW_SHUT, 0); else c->attr &= M9_WATER; }   /* (Wily 4 has none that move) */
                 block9[p][y][x] = b;
                 used9[p][y][x] = 0;
                 int pal = -1;

@@ -278,6 +278,18 @@ A QA start on Wily 4's page 7 needs `MM6_WILY10_MASK=FF`: it is a restart only a
 Links that a boss room (Wily 1 4-5, 30-31) or a press (Wily 2 11-12) stops in the walker are fine. Seen together 2026-12-22: select page, story, maps, five
 stages, ending and back; every boss beaten with its energy cut short; savestates taken in each boss fight go on picture for picture in a fresh start.
 
+## Played start to finish (2026-12-26)
+
+As MM9's (`../mm9/MM9_STAGES.md`, same heading): all stages, the castle to its ending, the three special stages, every Endless segment.
+
+- **Blade Man**: the Fort's door never opened, so the stage could not be finished (`shutter10`, `mm6_castle9x.h`). The seesaws' arms swung for
+  ever, and two seesaws (pages 15, 19) went away at the picture's edge.
+- **Strike Man**: the second goal was shut before he came (both have the same crossbar, so their cells share ids).
+- **Sheep Man**: the fold-out steps vanished, and on page 15 the towers took their object places (`mm6_e10_sheep.h` keeps some free).
+- **Punk**: the seesaw carts stood 16 px too deep, on the floor under the spikes instead of on their points: impassable (`ss_ground`). A cart
+  lost its far platform when he walked back (`mm6_en9x_owned`: a part goes only with its owner).
+- **Wily 5**: in the low gravity he hung in the landing, and a jump could not be cut short (the two rules on his y speed in MM9_STAGES.md).
+
 ## Tools
 
 `mm10lib.py` (`MM10_FILES` names the folder of the unpacked files), `spawns.py`, `grid.py` (the room grid): `python3 -I X.py tools/crossover/mm10 STAGE`.

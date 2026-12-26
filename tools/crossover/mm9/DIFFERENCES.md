@@ -78,6 +78,7 @@ Cells in another palette (`MM6X_LAYOUT=1` prints them): Hornet pages 9, 11; Gala
 
 | Stage | Difference | Kind |
 |---|---|---|
+| all | Mega Man moves $14C a frame in the air, as in MM6; MM9 has $160. Only Endless Attack's segment 13 has MM9's speed, and its fall from a ladder that starts at rest | choice |
 | Magma | Dragon: only the skull, three flames and the tail flame; no spine or legs (MM9: 11 sprites, up to 176 x 57 px). It flickers | limit |
 | Magma | Dragon: Mega Man is stopped 24 px before the right edge while it lives; MM9 has a gate there | choice |
 | Jewel | Swings: the platform and its rope are one object, with four of the rope's rings drawn (MM9: 5 objects) | limit |
@@ -121,6 +122,7 @@ Cells in another palette (`MM6X_LAYOUT=1` prints them): Hornet pages 9, 11; Gala
 | Wily 4 | A part that is hit turns the whole machine (or capsule) white for a few frames | limit |
 | Wily 4 | The capsule fades in four steps and has one hurt box for MM9's two | limit |
 | Wily 4 | The last fights' song is $19, taken by its name in the sound file, not traced in the code | choice |
+| Wily 2 | Page 8, the spikes before the shaft: Mega Man moves $18C a frame in the air there (MM9 $160, MM6 $14C). With MM9's own speed he was still 0.4 px short under the wall; the boxes were not compared | choice |
 | Wily 2 | The shutters of the corridor to the boss open and close while Mega Man walks; MM9's stop him | choice |
 | Wily 2 | Boss: the shark is drawn in the background. Every 16 x 16 cell has one of three rows of three colours, so a few pixels have the nearest colour (grey becomes black, cream becomes gold) | limit |
 | Wily 2 | Boss: a part that is hit turns white for two frames, the rest of the shark does not | limit |

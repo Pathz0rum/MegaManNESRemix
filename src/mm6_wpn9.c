@@ -272,9 +272,11 @@ static void tornado_shot(Shot *o)
     }
     int x, y;
     wpn_player_pos(&x, &y);
-    if (R(O_TYPE) == 0x04 && !wpn_solid(x - 7, y + 13) && !wpn_solid(x + 7, y + 13)) {   /* in the air: gravity $40 -> $29 ($05F6: + = up) */
-        int v = (int16_t)(R(O_VY) << 8 | R(O_VYSUB)) + 0x17;
-        W(O_VY, v >> 8); W(O_VYSUB, v);
+    /* in the air: gravity $40 -> $29. His y speed is $05C8.$05B1 (+ = down), not the other objects' $05F6 (found 2026-12-26). $17 a frame
+     * as $10 or $20: MM6 knows a jump that A may cut short by the fraction $xC (38:845F), and a fraction of 0 is standing (38:8441) */
+    if (R(O_TYPE) == 0x04 && R(0x94) == 7 && !R(0x58) && R(0x05B1) && !wpn_solid(x - 7, y + 13) && !wpn_solid(x + 7, y + 13)) {
+        int v = (int16_t)(R(0x05C8) << 8 | R(0x05B1)) - ((o->timer * 7 & 15) < 7 ? 0x20 : 0x10);
+        W(0x05C8, v >> 8); W(0x05B1, v);
     }
 }
 int mm6_wpn9_tornado_age(void) { int s = wpn_find(54, 0, -1); return s < 0 ? -1 : R(O_TIMER + s); }

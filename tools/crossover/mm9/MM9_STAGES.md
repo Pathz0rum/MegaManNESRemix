@@ -362,6 +362,35 @@ Stages 84-87 (`wily9-1` .. `wily9-4` for `--mm2-stage`). Routes [8]-[11] in `k_r
 - QA: `MM6_WILY9_OPEN=1` opens the castle, `MM6_WILY9_CLEAR=N` clears each stage after N frames, `MM6_WILY9_TRACE=1` prints the flow.
   A start in the middle of a row of rooms cannot scroll left or right: start at its first or last page.
 
+## Played start to finish (2026-12-26)
+
+All stages, the castle to its ending, the special stage and every segment of Endless Attack (as far as its last room) were won with inputs
+only, each win played again from power-on. What stopped or spoiled a run, and where it is put right:
+
+- **Wily 1**: the warp holes did nothing, so the stage could not be finished. `warps` / `on_warp_crush` (hook `mm6.mm9.warp-crush`, 38:8E62:
+  the flight goes through 32 px of wall); the flight's place comes from the time left, not from where he is. Its swing has a rope, its lava a
+  direction, and its dragon cannot be walked past.
+- **Wily 2**: the octopuses' ink (as Splash Woman's) and the way over the spikes into the shaft of page 8 (`reach`, below).
+- **Wily 4**: with the capsule high at its last hit Wily jumped out of the picture, MM6 took him away and the stage never ended.
+- **Fake Man, Endless**: the energy beams were not drawn (`draw_beams`), and Endless Attack's octopuses had no ink.
+- **Tornado Blow** never slowed his fall: Mega Man's own y speed is $05C8.$05B1 (+ = down), not the $05F6 of the other objects. Two rules for
+  whoever writes it: a fraction of 0 is standing to MM6 (38:8441), and its low digit $C says that letting go of A cuts the jump (38:845F).
+- **Ladders under a ceiling** (Endless segments 13, 25, 33; MM10's Wily 4 and 5): MM6 took him into the ceiling and crushed him.
+  `ladder_top` stops him with his head at it.
+- **A pit down in the left half of a page** while the picture is still on its way there (Endless segment 1): MM6 went to the wrong room.
+  `mm6_en9x_pit_cam` (used by `mm6_jetski5.c`) runs the camera on to the page's edge first.
+- **Reach** (`reach`): MM9 moves him $160 a frame in the air, MM6 $14C. Two places need the difference, and only they get it: Endless segment
+  13 (ladders over spikes) and Wily 2's page 8. Segment 20's pits need Rush in MM9 too, and segment 16's green blocks the Laser Trident.
+- **Water** (`water_1`): MM9 and MM10 have gravity $16 while any part of him is in it ($800B4B24, $80072540), MM6 $18 and only while his head is.
+  Jumps in deep water are 13-17 px higher than with MM6's. It holds in all their stages.
+- **Rush Jet** (`owned_by`, `src/mm6_weapons.c`) comes with four of MM9's eight too, as in MM9, not with Needle Man only: the long spikes of
+  Wily 1's page 19 were only crossed with it.
+- **Wily 2, page 20**: its way on goes left over the ceiling into page 19, so the two scroll as one room. On the floor below, the picture
+  followed him to the ladder down (x 40), up to 30 px into page 19, and the room below was then drawn from the wrong place. `mm6_en9x_cam_held` (used by
+  `mm6_jetski5.c`) keeps it at the page's edge there. No gate bit for page 19: that shuts the way on.
+
+Not played: two players, online, rewind, Proto Man and Bass with these; the teleporter at a segment's end.
+
 ## Pixel order
 
 In all of MM9's 4bpp tiles (stage, sprites, shop, portraits) the **low nibble is the left pixel**. Read the other way round every

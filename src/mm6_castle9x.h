@@ -313,6 +313,7 @@ static void ai_flow(Obj *o)
         --o->timer;
         stone = o->timer > 60 || o->timer / 3 & 1;
         if (e - a >= 32) {
+            en_player_pos(&hx, &hy);
             o->x = (hx < a + 16 ? a + 16 : hx > e - 16 ? e - 16 : hx) * 256; o->y = (top + 16) * 256;
             solid_box(o, 0x50, 32, 32);
         }

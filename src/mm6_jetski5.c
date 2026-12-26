@@ -45,6 +45,7 @@
 #include "mm6_enemies_ai.h"
 #include "mm6_coop.h"
 #include "mm6_crossover.h"
+#include "mm6_enemies9x.h"
 #include "mm6_crossover5.h"
 #include "mm6_layer4.h"
 #include "mod_function_hooks.h"
@@ -265,6 +266,9 @@ static int on_cam(uint16_t a)
     (void)a;
     s_fake = 0;
     { int r4 = mm6_set4_cam(); if (r4 >= 0) return r4; }   /* [H4] MM4 Cossack 3's autoscroll (mm6_set4.c) */
+    const int pit = mm6_en9x_pit_cam();                     /* [MM9] */
+    if (pit > 0) { s_realx = R(O_X); const uint8_t f = (uint8_t)(R(0x56) + 0x81); W(O_X, f); W(0x9F, f - pit); s_fake = 1; return 0; }
+    if (mm6_en9x_cam_held()) { W(0x9F, R(O_X)); return 1; }
     if (!here() || !autoscroll_room()) return 0;
     int sp = scroll_speed();
     s_realx = R(O_X);

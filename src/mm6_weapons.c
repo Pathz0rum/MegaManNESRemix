@@ -1072,7 +1072,7 @@ static int on_frame(uint16_t addr)
 
 /* ---- ownership (3B:BA3F, stage entry: MM6 refills its weapons) ------------- */
 /* boss k-1 beaten gives weapon k (1-16); MM3: Rush Coil from the start, Rush
- * Jet with Needle Man (boss 8), Rush Marine with Shadow Man (boss 15); MM2
+ * Jet with Needle Man (boss 8) or four of MM9's eight, Rush Marine with Shadow Man (boss 15); MM2
  * (boss_beaten_mask_hi $C281): Item-1 with Heat Man (0), Item-2 with Air Man
  * (1), Item-3 with Flash Man (5). MM4 boss j (16 + j) gives weapon 23 + j;
  * MM4's adaptor items lie in Dive Man's (Wire) and Pharaoh Man's (Balloon)
@@ -1097,7 +1097,12 @@ static int owned_by(uint64_t beaten, int k)
     if (k >= 23) return beaten >> (16 + k - 23) & 1;
     if (k <= 16) return beaten >> (k - 1) & 1;
     if (k >= 20) return beaten >> (k == 20 ? 0 : k == 21 ? 1 : 5) & 1;
-    return k == 17 ? 1 : k == 18 ? beaten >> 8 & 1 : beaten >> 15 & 1;
+    if (k == 18 && !(beaten >> 8 & 1)) {                         /* [MM9] its Rush Jet comes with four of its eight; Wily 1's long spikes need it */
+        int n = 0;
+        for (unsigned m = (s9_won | mm6_bosses_beaten9()) & 0xFF; m; m &= m - 1) ++n;
+        return n >= 4;
+    }
+    return k == 17 ? 1 : k == 18 ? 1 : beaten >> 15 & 1;
 }
 static int on_stage_entry(uint16_t addr)
 {

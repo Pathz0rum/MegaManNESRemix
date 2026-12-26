@@ -103,8 +103,11 @@ static int lift10_up(int s)
 static void low_gravity_1(void)
 {
     const int v = (int16_t)(R(O_VX) << 8 | R(O_VXSUB));  /* (his y speed is there) */
-    if (!pl_alive() || R(0x94) != 7 || R(0x58) || v >= 0x700) return;
-    W(O_VX, (uint8_t)((v - 0x27) >> 8)); W(O_VXSUB, (uint8_t)(v - 0x27));
+    /* $27 a frame as $20 or $30: a fraction of 0 is standing to MM6 (38:8441; it never saw him land here), and its low digit says that letting go
+     * of A cuts the jump short (38:845F) */
+    if (!pl_alive() || R(0x94) != 7 || R(0x58) || v >= 0x700 || !R(O_VXSUB)) return;
+    const int to = v - ((R(0xF3) * 7 & 15) < 7 ? 0x30 : 0x20);
+    W(O_VX, (uint8_t)(to >> 8)); W(O_VXSUB, (uint8_t)to);
 }
 static void low_gravity10(void) { MM6_EACH_PLAYER low_gravity_1(); }
 static void block_tick10(int k);                         /* mm6_c10_block.h */
