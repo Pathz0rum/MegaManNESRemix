@@ -20,7 +20,9 @@
 #include "mm6_enemies9x.h"
 #include "mm6_icons.h"
 #include "mm6_music10.h"
+#include "mm6_set4.h"
 #include "mm6_shop.h"
+#include "mm6_stats.h"
 #include "mm6_weapons.h"
 #include "mm6_weapons_ai.h"
 #include "cyc_mod.h"
@@ -66,6 +68,7 @@ typedef struct {
     uint16_t half;                             /* slots 8-$15 (bit 0 = 8): the last shot that hit it did nothing */
     uint8_t pad;                               /* what is held, in flight */
     uint8_t treble, fly, unit, lift;           /* T_*, F_*; frames of the energy unit; frames of the flight */
+    uint8_t jumped;                            /* [JUMP] the double jump is used up (a byte that was padding: older states load) */
     uint16_t tt, ft;                           /* their ticks */
     int32_t tx, ty, tv;                        /* Treble's feet, 1/256 world px, and his speed */
     int16_t vx, vy;
@@ -505,6 +508,7 @@ void mm6_bass_end(void)
 
 /* ---- his moves ---------------------------------------------------------------------------------- */
 static void treble_step(void);
+static void double_jump(void);
 static int playing(void) { return !cyc_mod_isolated() && mm6_bass_selected() && R(0x3A0) == 4; }
 /* 3F:E42C, once a frame before the player's code: $99 = left / right, $9A = A held, just taken from $40. */
 static int input(uint16_t addr)
@@ -523,6 +527,7 @@ static int input(uint16_t addr)
         S.aim = AHEAD;
         return 0;
     }
+    double_jump();
     if (!buster()) { S.aim = AHEAD; S.held = 0; return 0; }
     if ((pad & 0x40) && !S.held) S.cool = 0;    /* a new press fires at once */
     S.held = (pad & 0x40) != 0;
@@ -536,6 +541,21 @@ static int input(uint16_t addr)
         P(0x99, 0);
     }
     return 0;
+}
+/* [JUMP] The shop's double jump (user, 2026-12-26; Mega Man & Bass's, MM10 has none): once in the air, out of a jump or a fall, A starts MM6's
+ * jump again (38:80D7: $05C8.$05B1, + = down), and letting go cuts it short as any other (38:811F). Out of a dash it keeps the dash's speed (air).
+ * A y speed fraction of 0 is standing to MM6, or held by something (the Wire, a warp hole): the jump is his again. A spring that throws him up
+ * faster than a jump is left alone. Not on Wave Man's jet ski. */
+static void double_jump(void)
+{
+    if (R(0x94) != 7 || !R(0x5B1)) { S.jumped = 0; return; }
+    const int v = (int16_t)(R(0x5C8) << 8 | R(0x5B1)), to = R(0x64B) == 9 ? -0x434 : -0x534;
+    if (!R(0x9A) || S.jumped || v <= to || !mm6_shop_on(MM6_SHOP_JUMP) || mm6_shop_rescued() || mm6_jetski5_riding()) return;
+    if (mm6x_player_upside() ? R(0x4B4) == 0xFF : !R(0x4B4) && R(0x4CB) >= 0xF0) return;   /* in a pit: too late */
+    P(0x5C8, to >> 8); P(0x5B1, to);
+    S.jumped = 1;
+    mm6_stats_add(STAT_JUMPS, 1);
+    LOG("double jump at y %d\n", R(0x4CB));
 }
 /* 38:81F0, a new object: X slot, Y type */
 static int created(uint16_t addr)

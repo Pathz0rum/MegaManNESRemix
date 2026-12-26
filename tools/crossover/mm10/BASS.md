@@ -183,7 +183,10 @@ All pictures are read from the player's MM10 files while the game runs; none is 
 ## Different from MM10
 - The dash keeps the slide's low box: the other games' stages have gaps only a slide passes. MM10's cannot pass them.
 - Half damage: an ordinary enemy takes every second shot (hook 38:9067, where MM6 uses up a shot that hit). Bosses take full damage.
-- No double jump, as in MM10 (that is Mega Man & Bass).
+- A double jump (user, 2026-12-26; MM10 has none, Mega Man & Bass has): his shop sells it for 400 screws, for good, and it can be switched off there
+  and in the pause menu. `double_jump` in `mm6_bass.c`: once in the air, out of a jump or a fall, A starts MM6's own jump again; letting go cuts it
+  short; out of a dash it keeps the dash's speed. Ready again on the floor, a ladder, or when something holds him (the Wire). Not on Wave Man's jet ski,
+  not while Treble carries him, and not while a spring throws him up faster than a jump. It counts as a jump in STATS. No sound or picture of its own.
 - The scenes leave out the dash's dust.
 
 ## Weapon-get screens

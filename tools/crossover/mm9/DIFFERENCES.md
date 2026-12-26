@@ -33,7 +33,7 @@ more.
 | Explosions are MM6's | choice |
 | MM9's weapons do the same damage to every ordinary enemy (their own power, 1 to 4); whether some enemies take more or less in MM9 was not looked into | choice |
 | The shop sells up to 9 M-tanks (MM9: 1), as every tank holds 9 here, and W-tanks too (30 screws, up to 9; its icon is the energy tank's with a W); the items stand in two rows (user, 2026-12-21) | choice |
-| The shop also sells the Power Shield, Step Booster (both MM8), Tank Charger, Blue Hair, Proto Man and Bass, and scrolls right (user, 2026-12-22; `../PAUSE_MENU.md`) | choice |
+| The shop also sells the Power Shield, Step Booster (both MM8), Tank Charger, Blue Hair, Proto Man and Bass, and scrolls right (user, 2026-12-22; `../PAUSE_MENU.md`); to Bass, a double jump (user, 2026-12-26) | choice |
 | In widescreen, enemies come in at the edge of the wide picture; bosses, mid-bosses, lifts and other stage machinery wait for the 4:3 edge as before (`mm6_en9x_side` in `src/mm6_gimmicks9x.h`). MM9's picture is 4:3; in 4:3 nothing changes | choice |
 | In widescreen the picture leans towards the side where the Wily 2 shark is cut at the 4:3 edge: left for its tail and body, right for its head (`mm6_en9x_boss_side` in `src/mm6_enemies9x.c`). Drawing only | choice |
 | In widescreen each doorway shows one boss door: the first until it opens, then the second, which shuts behind Mega Man (`doors` in `src/mm6_world.c`). The stage data has both shut; a 4:3 picture only ever shows one. Drawing only | choice |

@@ -16,7 +16,7 @@ static int flag_of(int i)
 {
     static const int k[MM6_ITEMS_N] = {MM6_SHOP_BALANCER, MM6_SHOP_SHIELD, MM6_SHOP_STEP, MM6_SHOP_CHARGER, MM6_SHOP_HAIR,
                                        MM6_SHOP_COSTUME, MM6_SHOP_N_EDDIE, MM6_SHOP_N_BEAT, MM6_SHOP_N_GUARD, MM6_SHOP_N_SHOCK};
-    return k[i];
+    return k[i] == MM6_SHOP_HAIR && mm6_bass_treble() ? MM6_SHOP_JUMP : k[i];   /* [JUMP] Bass has no hair to change: his double jump */
 }
 int mm6_items_has(int i)
 {
@@ -30,6 +30,7 @@ const char *mm6_items_name(int i)
     static const char *const k[MM6_ITEMS_N] = {"BALANCER", "P.SHIELD", "S.BOOST", "CHARGER", "HAIR", "COSTUME", "EDDIE", "BEAT", "GUARD UP", "S.GUARD"};
     if (mm6_bass_treble() && flag_of(i) == MM6_SHOP_N_EDDIE) return "T.ITEM";
     if (mm6_bass_treble() && flag_of(i) == MM6_SHOP_N_BEAT) return "T.RESCUE";
+    if (flag_of(i) == MM6_SHOP_JUMP) return "D.JUMP";
     return k[i];
 }
 void mm6_items_line(int i, uint8_t t[8])

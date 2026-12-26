@@ -278,6 +278,7 @@ static int on_cam(uint16_t a)
     if (s.run == section_of(R(0x57)) || s.run == section_of(R(0x57) + 1)) { s.b78 += 1; s.b79 += 2; }
     return 0;
 }
+int mm6_jetski5_riding(void) { return here() && s.mode != M_OFF; }
 int mm6_jetski5_scrolling(void) { return (here() && autoscroll_room()) || mm6_set4_scrolling(); }
 static int on_cam_end(uint16_t a)
 {
