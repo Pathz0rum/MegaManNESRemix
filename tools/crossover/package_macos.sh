@@ -187,7 +187,7 @@ exit "$STATUS"
 EOF
 chmod +x "$C/MacOS/launch"
 
-VERSION="$(git -C "$ROOT" describe --always --dirty 2>/dev/null || echo dev)"
+VERSION="$(sed -n 's/^set(NESRECOMP_GAME_VERSION "\([^"]*\)".*/\1/p' "$ROOT/CMakeLists.txt")"
 cat > "$C/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -200,7 +200,7 @@ cat > "$C/Info.plist" <<EOF
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleVersion</key><string>$(date +%Y%m%d.%H%M)</string>
-  <key>CFBundleShortVersionString</key><string>0.1 ($VERSION)</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>$MINOS</string>
   <key>LSArchitecturePriority</key><array><string>$(uname -m)</string></array>
   <key>LSApplicationCategoryType</key><string>public.app-category.action-games</string>

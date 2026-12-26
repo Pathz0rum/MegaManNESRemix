@@ -39,8 +39,8 @@ This is a free fan project that runs as its own program on your computer. It con
 
 ## What you need
 
-- A computer with **Linux**, or a **Mac with Apple silicon**. The code this is built on also supports Windows, but the remix has not
-  been tested there.
+- A computer with **Linux**, a **Mac with Apple silicon** (macOS 27.3 or newer), or **Windows** (64-bit). The Windows version is new and has
+  only been tested with Wine on Linux, not on a real Windows computer.
 - Your own copies of **all six NES games**, USA versions, as `.nes` files in one folder. The game won't start if one is missing. For
   Mega Man 4, both USA versions work.
 - Your own unpacked files from the USA WiiWare versions of **Mega Man 9 and Mega Man 10**, with all of their
@@ -50,7 +50,16 @@ Please don't ask for game files here. None are included, and none can be shared.
 
 ## Getting started
 
-There is no ready-made download yet, so you build the game yourself. It takes a few commands.
+Download the version for your computer from the [releases page](https://github.com/visions85/MegaManNESRemix/releases).
+
+- **Linux and Windows:** unpack it, put your games in the folders `roms`, `mm9` and `mm10`, and start `play.sh` (Linux) or `Play.bat`
+  (Windows). Linux also needs the SDL2, FreeType and HarfBuzz libraries, which most systems have.
+- **Mac:** open the disk image and drag the game to Applications. The app is not signed with an Apple developer account, so macOS stops it
+  the first time: allow it in System Settings, under Privacy & Security. It then asks for your game folders.
+
+## Building it yourself
+
+It takes a few commands.
 
 **1. Install the tools.** You need Git, CMake, Ninja, Python 3.11 or newer, a C and C++ compiler, and the SDL2, FreeType and HarfBuzz
 libraries. On Linux, get them from your package manager. On a Mac, install [Homebrew](https://brew.sh) and Apple's command line tools,
@@ -111,8 +120,8 @@ On the stage select, choose a page with Select to change games.
 
 ## How finished is it?
 
-It is playable and still being worked on. The Mega Man 1 to 6 stages have been tested the most. The Mega Man 9 and 10 stages are newer:
-their rooms and bosses were tested one at a time, so you may still find rough edges.
+It is playable and still being worked on. This is version 0.95. Every Mega Man 9 and 10 stage has now been played from start to finish as
+Mega Man, castles and endings included. Two players, Proto Man and Bass have been tested less there, so you may still find rough edges.
 
 ## For the curious
 
