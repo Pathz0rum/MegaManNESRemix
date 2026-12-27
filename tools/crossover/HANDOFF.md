@@ -7,7 +7,7 @@ alongside MM6's own eight. Everything from the other games is read at run time f
 (`--mm-rom-dir DIR` or `--mmN-rom FILE`); the source holds only offsets and decoded numbers.
 All six ROMs are required (user, 2026-12-14): `require_all_games` in `src/mm6_host.c` exits with status 1 at
 power-on, listing what is missing (stderr `[remix]` + a message box in a window); the Mac launcher then forgets
-its remembered folder. The select opens on MM1's page; page order MM1-MM6, then BOSS REMATCH.
+its remembered folder. The select opens on MM1's page; page order MM1-MM6, MM9, MM10, SPECIAL (MM10's special stages, the boss rematch room, Fake Man), ENDLESS, WILY'S MEGALOPOLIS.
 
 Crossover stage numbers (`Obj.stage`, `mm6_bosses` mask bits):
 | range | game | stages |
@@ -21,7 +21,7 @@ Crossover stage numbers (`Obj.stage`, `mm6_bosses` mask bits):
 | 44-54 | MM3 endgame | Doc Robot 1-4, Break Man, Wily 1-6 |
 | 55-62 | MM4 endgame | Cossack 1-4, Wily 1-4 |
 | 63-66 | MM1 Wily | Wily 1-4 (MM1 stages 6-9) |
-| 67 | rematch room | `MM6X_HUB`, select page 7 (BOSS REMATCH) |
+| 67 | rematch room | `MM6X_HUB`, the centre of select page 11 (SPECIAL) |
 | 68-75 | MM5 endgame | Dark Man 1-4, Wily 1-4 |
 | 76-83 | MM9 | Magma Hornet Galaxy Tornado Jewel Splash Plug Concrete (MM9 st01-st08) |
 | 84-87 | MM9 Wily | Wily 1-4 (st09-st0c) |
@@ -69,7 +69,7 @@ each with its castle map scenes and its own ending. Mega Man 9 and 10 are requir
 5. **Possible goals, not started (ask the user):** older-macOS / Intel builds (libraries built from source with a deployment target).
 
 Done since the last handoff, each with its notes: every game's Endless (`NES_ENDLESS.md`, MM9 / MM10 their own) and Super Endless
-(`SUPER_ENDLESS.md`); Mega Man 10 (`mm10/`); MM9's and MM10's bosses in the rematch room (`hub/BOSSROOM_DESIGN.md`); Proto Man, Bass and
+(`SUPER_ENDLESS.md`); Wily's Megalopolis, all castle stages in one run (`MEGALOPOLIS.md`); Mega Man 10 (`mm10/`); MM9's and MM10's bosses in the rematch room (`hub/BOSSROOM_DESIGN.md`); Proto Man, Bass and
 the player select; each game's weapon-get and select screens; MM8's Power Shield and Step Booster, pause menu and shop (`PAUSE_MENU.md`);
 stage sounds (`STAGE_SOUNDS.md`); STATS (`STATS.md`); the remix's own intro; two players (`COOP.md`).
 

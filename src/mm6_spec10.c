@@ -48,7 +48,7 @@ int mm6_spec10_result(void)
     if (R(0xF0) != 1 || !down) return 0;
     mm6_bosses_set_specials(mm6_bosses_specials() | 2 << (k - MM6X_SPEC10_FIRST));
     mm6_save_write();
-    mm6_select_show_game(MM6_SPEC10_PAGE);
+    mm6_select_show_game(MM6_SPECIAL_PAGE);
     if (mm6_weapons_name(mm6_bosses_weapon(k))) {        /* on with MM6's own way (CDA6): the weapon-get screen, the next one, the select */
         mm6_weapons_grant(mm6_bosses_weapon(k));
         return 0;

@@ -64,6 +64,7 @@
  * which this module's CD84 hook chains to the castle map and Wily 6.
  */
 #include "mm6_wily2.h"
+#include "mm6_megal.h"
 #include "mm6_coop.h"
 #include "mm6_endnes.h"
 #include "mm6_crossover.h"
@@ -230,6 +231,7 @@ static int on_result(uint16_t addr)
         return 0;
     }
     if (!mm6x_is_wily2(k) || f != 1) return 0;
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     if (k == WILY6) {                                                /* the castle is cleared */
         S.progress = 0x80;
         fprintf(stderr, "[wily2] castle cleared\n");

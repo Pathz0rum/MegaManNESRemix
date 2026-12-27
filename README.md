@@ -20,6 +20,8 @@ This is a free fan project that runs as its own program on your computer. It con
 - **Boss rematch room.** Beat every Robot Master and a hall of unmarked capsules opens. You won't know who is waiting in each one.
 - **Endless modes.** Finish a game to unlock its Endless run: random stretches of its stages, a boss after every five, and one life.
   Play every Endless to unlock **Super Endless**, which mixes all the games.
+- **Wily's Megalopolis.** Finish every game to open it: all 49 castle stages in one run, in a different order every time. On Normal a
+  game over lets you retry the stage, on Hard it ends the run, and on Expert you have one life.
 - **Two players**, on one screen, in split screen or online, in every game's stages. Online you both play on the host's save.
 - **Modern comforts.** Widescreen, less slowdown and flicker, quick weapon switching, rewind, save states, CRT filters, three save
   slots and a page of statistics about how you play.
@@ -128,6 +130,7 @@ Mega Man, castles and endings included. Two players, Proto Man and Bass have bee
 - [Notes on how the remix is made](tools/crossover/HANDOFF.md)
 - [How this Mega Man 9 differs from the original](tools/crossover/mm9/DIFFERENCES.md)
 - [The Endless modes](tools/crossover/NES_ENDLESS.md) and [Super Endless](tools/crossover/SUPER_ENDLESS.md)
+- [Wily's Megalopolis](tools/crossover/MEGALOPOLIS.md)
 - [Technical notes on the Mega Man 6 base](docs/TECHNICAL.md): co-op, widescreen and online play
 
 ## Thanks

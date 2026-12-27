@@ -1,6 +1,7 @@
 /* [MM10] Mega Man 10's Wily Castle: the flow (mm6_wily10.h; made after mm6_wily9.c), with its story, castle map and ending (mm6_scene10.c).
  * State: savestate record "mm6.wily10"; beaten / flags / rematches in save version 24. */
 #include "mm6_wily10.h"
+#include "mm6_megal.h"
 #include "mm6_crossover9.h"
 #include "mm6_crossover.h"
 #include "mm6_char.h"
@@ -130,6 +131,7 @@ int mm6_wily10_result(void)
     mm6_wily10h_result();
     if (S.warp) { S.warp = 2; return 0; }
     if (R(0xF0) != 1) return 0;                          /* a death: MM6 reloads at $0684 */
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     S.beaten |= (uint8_t)(1u << (k - W1));
     int nk = k + 1;
     while (nk <= W5 && !mm6_crossover_stage_ready(nk)) ++nk;

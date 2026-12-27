@@ -20,6 +20,7 @@
  * State: savestate record "mm6.wily5" (no NES RAM claimed); beaten / flags / refights in save v16. */
 #include "mm6_bass.h"
 #include "mm6_wily5.h"
+#include "mm6_megal.h"
 #include "mm6_endnes.h"
 #include "mm6_crossover.h"
 #include "mm6_crossover5.h"
@@ -224,6 +225,7 @@ int mm6_wily5_result(void)
         if (hub >= 0 && R(0x0684) > hub) { W_(0x0684, hub); if (trace()) fprintf(stderr, "[wily5] Wily 3: back to the hub\n"); }
     }
     if (f != 1) return 0;
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     S.beaten |= (uint8_t)(1u << (k - D1));
     int nk = k + 1;
     while (nk <= W4 && !mm6_crossover_stage_ready(nk)) ++nk;   /* (a stage that did not convert is skipped) */

@@ -22,7 +22,6 @@
 #define MM6_HUB_SLOTS_MAX 67
 #define MM6_HUB_FLOORS_MAX 6
 #define MM6_HUB_GUESTS 4        /* those whose capsule comes once they are beaten in their special stage: Fake Man, MM10's three */
-#define MM6_HUB_PAGE 7          /* its stage select page */
 #define MM6_HUB_BEAM_Y 102      /* slot byte 33: the beam's first floor test (the corridor, row 8) */
 
 /* ---- the stage, built at install from MM6's own data (mm6_crossover.c converts it) ---- */

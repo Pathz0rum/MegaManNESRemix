@@ -35,6 +35,7 @@
  *
  * State: savestate record "mm6.exit" (no NES RAM claimed). */
 #include "mm6_exit.h"
+#include "mm6_megal.h"   /* [MG] */
 #include "mm6_stats.h"
 #include "mm6_coop.h"
 #include "mm6_crossover.h"
@@ -135,8 +136,10 @@ static void attrs(int on)
 }
 static void draw(void)
 {
-    text(ROW_A, M.sel == 2 ? "EXIT?" : "EXIT");
-    text(ROW_B, M.sel == 2 ? "PUSH A" : "STAGE");
+    const char *a = "EXIT?", *b = "PUSH A";
+    if (M.sel == 2) mm6_megal_exit_ask(&a, &b);                     /* [MG] what it costs in a run */
+    text(ROW_A, M.sel == 2 ? a : "EXIT");
+    text(ROW_B, M.sel == 2 ? b : "STAGE");
     attrs(M.sel != 0);
 }
 /* '?' in the font's style (colour 1, rows 1-6), into BG tile QMARK */
@@ -289,12 +292,13 @@ static int on_result(uint16_t addr)
     (void)addr;
     if (!s_on || cyc_mod_isolated()) return 0;
     if (M.leaving != 2) {
+        if (mm6_megal_result()) return 0;                           /* [MG] its card comes ($F0 = 4) */
         const int en = mm6_endnes_result();                         /* [EN] MM1-6's Endless: first, its stages are the others' */
         if (en) return en == 2;
         int hub = mm6_hub_result();                                 /* [HUB] the rematch room's teleports */
         if (hub == 2) {                                             /* its exit: back to the select, the room's page */
             W(0x51, 0);
-            mm6_select_show_game(mm6_hub_take_left() ? MM6_HUB_PAGE : 6);
+            mm6_select_show_game(mm6_hub_take_left() ? MM6_SPECIAL_PAGE : 6);
             W(0xF0, 0);
             W(0x48, 0x50);
             go(0xCD41);
@@ -312,6 +316,12 @@ static int on_result(uint16_t addr)
     }
     M.leaving = 0; M.sel = 0;
     int code = M.stage;
+    if (mm6_megal_run()) {                                          /* [MG] a run: nothing of its stage is kept here */
+        if (mm6_megal_exit_stage()) return 0;                       /* over: its card */
+        fprintf(stderr, "[exit] left the Megalopolis -> stage select\n");
+        go(0xCD41);
+        return 1;
+    }
     const int endless = mm6_endnes_take_left();                     /* [EN] a run: nothing of its stage is kept */
     if (kept(code) && !endless) {
         M.snap = (uint8_t)code;
@@ -329,10 +339,10 @@ static int on_result(uint16_t addr)
         mm6_select_show_game(6);
     } else {
         W(0x51, 0);
-        mm6_select_show_game(mm6x_is_end9(code) || mm6x_is_end10(code) ? MM6_ENDLESS_PAGE : mm6x_is_spec10(code) ? MM6_SPEC10_PAGE : mm6x_is_spec9(code) ? MM6_HUB_PAGE : mm6x_game_of(code));   /* [MM9] (Fake Man is on the last page) */
+        mm6_select_show_game(mm6x_is_end9(code) || mm6x_is_end10(code) ? MM6_ENDLESS_PAGE : mm6x_is_spec10(code) || mm6x_is_spec9(code) ? MM6_SPECIAL_PAGE : mm6x_game_of(code));   /* [MM9] */
     }
     if (endless) mm6_select_show_game(MM6_ENDLESS_PAGE);
-    if (mm6_hub_take_left()) mm6_select_show_game(MM6_HUB_PAGE);   /* [HUB] left the room or a rematch */
+    if (mm6_hub_take_left()) mm6_select_show_game(MM6_SPECIAL_PAGE);   /* [HUB] left the room or a rematch */
     W(0xF0, 0);
     W(0x48, 0x50);                                                  /* CA3D's faded-out level */
     mm6_save_write();
@@ -359,6 +369,7 @@ static int on_stage_begin(uint16_t addr)
 {
     (void)addr;
     if (!s_on || cyc_mod_isolated()) return 0;
+    mm6_megal_stage_begin();                                        /* [MG] before all: its $51 */
     mm6_endnes_stage_begin();                                       /* [EN] first: its page and $51 */
     mm6_wily1_stage_begin();                                        /* [S1] first: puts $51 back after MM1's intro */
     mm6_wily5_stage_begin();                                        /* [S5] puts $51 back after C5's scene */
@@ -372,7 +383,7 @@ static int on_stage_begin(uint16_t addr)
     /* 3A:8250 sets the object cursors at the load, facing left ($70 = 2, as last scrolled) by the next page's first
      * object: none on the last page (a teleporter into a boss room), and the whole stage's objects would come */
     if (mm6_crossover_current() >= 0) W(0x70, 1);
-    if (mm6_endnes_run()) return 0;                                 /* [EN] nothing reached, no energy put back */
+    if (mm6_endnes_run() || mm6_megal_run()) return 0;              /* [EN] [MG] nothing reached, no energy put back */
     if (R(0x51) & 8) M.fort = R(0x51);
     if (R(0x51) == CAPS_STAGE) restore_caps();
     int code = code_now();
@@ -397,6 +408,7 @@ static int on_ending(uint16_t addr)
 {
     (void)addr;
     if (!s_on || cyc_mod_isolated()) return 0;
+    if (mm6_megal_ending()) return 1;                               /* [MG] a stage of the run: won */
     fprintf(stderr, "[exit] MM6 ending ($51 $%02X): fortress progress cleared\n", R(0x51));
     M.fort = 0;
     memset(M.caps, 0, sizeof M.caps);
