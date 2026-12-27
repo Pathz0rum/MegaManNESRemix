@@ -19,6 +19,18 @@ Use `NESRECOMP_ROOT` and `NESRECOMP_RECOMP_UI` to select existing engine and lau
 
 Version 0.96 provides optional Proto Man, local and online co-op, and adaptive widescreen while retaining native slide, charge and Rush adapters. Fresh profiles enable Fit to screen, No sprite flicker, Reduce slowdown, quick weapon switching and VSync; saved choices remain in effect.
 
+## Where the games come from
+
+The remix needs Mega Man 1 to 6, and Mega Man 9 and 10 with their downloads. The launcher's Games card has a row for each, with a Browse button: a file for the NES games, a folder for the other two. In a window each game is looked up in this order (`src/mm6_files.c`):
+
+1. The file the command line names: the image itself for Mega Man 6, `--mm1-rom` to `--mm5-rom` for the others. If that file is another game, the row is marked; nothing else is tried.
+2. The file or folder picked in the launcher, kept in `config.ini` under `[Game]` as `MegaMan1` to `MegaMan6`, `MegaMan9` and `MegaMan10`. A pick that is gone or has changed stays there, and the next step looks for the game.
+3. The folders of `--mm-rom-dir`, `--mm9-dir` and `--mm10-dir`; without those, `roms`, `mm9` and `mm10` beside the program.
+
+Files are known by their contents, so a pick is checked at once and refused with a reason when it is another game, a changed file, or a folder without all the game's files and downloads. The four downloads of each game that the remix uses are checked one by one, every file of each, and the missing ones are named: Hero Mode, Superhero Mode, Endless Attack and Fake Man's stage for 9 (packages 2 to 5); Endless Attack and the stages of Enker, Punk and Ballade for 10 (packages 2 to 5). Package 1, Proto Man's or Bass's mode, is not used, so it isn't asked for. A folder with everything shows "+ DLC" beside it. PLAY and NETPLAY wait until all eight are there, and the launcher opens even when it is set to be skipped. With `NESRECOMP_NO_LAUNCHER=1` a message lists what is missing and the program ends with status 2. After the game has started, its files can only be changed by starting the program again.
+
+A headless run uses what the command line names, looks for Mega Man 6 in the folders when no image is named, and does not ask for Mega Man 9 and 10.
+
 ## Launcher selections and online sessions
 
 The launcher exposes Proto Man, co-op, adaptive widescreen and slowdown reduction alongside weapon switching and complete sprite presentation. Fit to screen, weapon switching, complete sprites and slowdown reduction are enabled in a fresh catalog. Proto Man and co-op are optional. Both characters retain native charge, slide and Rush adapter restrictions.

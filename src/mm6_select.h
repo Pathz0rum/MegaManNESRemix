@@ -10,8 +10,11 @@
 int mm6_select_add_rom(const char *path, int game);
 /* --mm-rom-dir DIR: every supported ROM in DIR (MM2 also feeds the crossover). */
 int mm6_select_add_dir(const char *dir);
-/* The Mega Man 6 (USA) file in DIR, whatever its name (its contents are compared), or NULL. */
-const char *mm6_select_find_mm6(const char *dir);
+/* Which game a file is, by its contents: 1-6 (Mega Man 1-6, USA), 0 none of them or not readable. */
+int mm6_select_identify(const char *path);
+/* The file of each of them in DIR, whatever its name: out[1-6], "" when it is not there. */
+typedef char Mm6RomPaths[7][1100];
+void mm6_select_scan_dir(const char *dir, Mm6RomPaths out);
 #define MM6_SPECIAL_PAGE 11     /* the page of the special stages: MM10's (Enker, Punk, Ballade), the boss rematch room, Fake Man */
 void mm6_select_power(void);
 void mm6_select_register(void);

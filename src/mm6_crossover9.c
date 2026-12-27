@@ -378,10 +378,12 @@ static uint32_t fnv(const uint8_t *p, size_t n)
 }
 
 /* ---- the files ------------------------------------------------------------ */
+static uint8_t s_seen[2];                                /* MM9, MM10: a stage file was there, good or not */
 static int load_stage(int s, const char *path)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
+    s_seen[s >= MM10] = 1;
     long n = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
     uint8_t *d = n > 0 && n < 0x100000 ? malloc((size_t)n) : NULL;
     int ok = d && !fseek(f, 0, SEEK_SET) && fread(d, 1, (size_t)n, f) == (size_t)n && fnv(d, (size_t)n) == k_route[s].fnv;
@@ -393,14 +395,36 @@ static int load_stage(int s, const char *path)
     return 1;
 }
 static uint8_t s_whole9, s_whole10, s_given9, s_given10;   /* every file of the game itself was good; a folder was named */
-/* [REQ] mm6_host.c: Mega Man 9 / 10 is all there with its downloads (MM9: Hero and Superhero, the special stage, Endless Attack; MM10:
+/* [REQ] mm6_files.c: Mega Man 9 / 10 is all there with its downloads (MM9: Hero and Superhero, the special stage, Endless Attack; MM10:
  * its three special stages, Endless Attack): 1; 0 no folder was named, -1 the folder does not have the whole game, -2 not every download */
 int mm6_crossover_has_wii(int game)
 {
     if (!(game == 9 ? s_whole9 : s_whole10)) return -(game == 9 ? s_given9 : s_given10);
-    int dlc = game == 9 ? mm6_en9x_modes() == 7 && s_file[SPECIAL] && s_file[END9] : s_file[END10] != NULL;
-    for (int i = 0; game == 10 && i < MM6X_SPEC10_STAGES; ++i) dlc &= s_file[MM10 + SPEC10 + i] != NULL;
-    return dlc ? 1 : -2;
+    for (int i = 0; i < MM6X_WII_DLC; ++i) if (!mm6_crossover_wii_dlc(game, i, NULL)) return -2;
+    return 1;
+}
+/* download i (0-3: packages 02-05, each with all its files) of the folder is there; package 01, Proto Man's / Bass's mode, is not used */
+int mm6_crossover_wii_dlc(int game, int i, const char **name)
+{
+    static const char *const k_name[2][MM6X_WII_DLC] = {{"Hero Mode", "Superhero Mode", "Endless Attack", "Fake Man's stage"},
+                                                        {"Endless Attack", "Enker's stage", "Punk's stage", "Ballade's stage"}};
+    if (name) *name = k_name[game == 10][i];
+    if (game == 10) return s_file[i ? MM10 + SPEC10 + i - 1 : END10] != NULL;
+    return i < 2 ? mm6_en9x_modes() >> (i + 1) & 1 : s_file[i == 2 ? END9 : SPECIAL] != NULL;
+}
+int mm6_crossover_part_wii(int game) { return s_seen[game == 10]; }
+/* As before any folder was named: the next one answers for itself (mm6_files.c, before the first power-on; the parts that replace
+ * their files as a whole keep the old ones until then: they are the same, or the game is not complete) */
+void mm6_crossover_forget_wii(int game)
+{
+    const int from = game == 10 ? MM10 : 0, to = game == 10 ? NST : MM10;
+    for (int s = from; s < to; ++s) {
+        const int shared = (s > END9 && s < END9 + MM6X_END9_STAGES) || (s > END10 && s < END10 + MM6X_END10_STAGES);
+        if (!shared) free(s_file[s]);
+        s_file[s] = NULL; s_size[s] = 0;
+    }
+    if (game == 10) { s_whole10 = s_given10 = 0; mm6_en10x_forget(); } else { s_whole9 = s_given9 = 0; mm6_en9x_forget(); }
+    s_seen[game == 10] = 0;
 }
 int mm6_crossover_set_mm9_dir(const char *dir)
 {

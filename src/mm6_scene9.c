@@ -101,7 +101,8 @@ int mm6_scene9_load(const char *dir)
         if (good) { mm6_net_file(0x73370089u); free(s_sel); s_sel = b; s_sel_len = SEL_SIZE; }
         else { free(b); fprintf(stderr, "[scene9] %s is missing or not Mega Man 9 (USA, WiiWare)'s: MM9's select page keeps MM6's frame\n", path); }
     }
-    return s_loaded |= ok;
+    s_loaded |= ok;
+    return ok;
 }
 const uint8_t *mm6_scene9_select_file(uint32_t *len) { if (len) *len = s_sel_len; return s_sel; }
 static const uint8_t *part(int file, int i) { return s_file[file] + (be32(s_file[file] + 4 + 4 * i) >> 1); }

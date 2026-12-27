@@ -5,9 +5,10 @@ A recomp-only C mod of Mega Man 6 (`/home/david/code/mega-mega-man/MegaManNESRem
 `main`). It puts the Robot Masters, stages, weapons and music of Mega Man 1-5 into MM6's engine,
 alongside MM6's own eight. Everything from the other games is read at run time from the player's own ROMs
 (`--mm-rom-dir DIR` or `--mmN-rom FILE`); the source holds only offsets and decoded numbers.
-All six ROMs are required (user, 2026-12-14): `require_all_games` in `src/mm6_host.c` exits with status 1 at
-power-on, listing what is missing (stderr `[remix]` + a message box in a window); the Mac launcher then forgets
-its remembered folder. The select opens on MM1's page; page order MM1-MM6, MM9, MM10, SPECIAL (MM10's special stages, the boss rematch room, Fake Man), ENDLESS, WILY'S MEGALOPOLIS.
+All six ROMs are required (user, 2026-12-14). `src/mm6_files.c` finds them: the command line, then the picks made in the
+launcher's Games card (user, 2026-12-26: each ROM on its own, and the two folders of MM9 and MM10; kept in config.ini `[Game]`), then
+folders. While one is missing the launcher does not start the game; a headless run lists it (stderr `[remix]`) and exits with status 1.
+The select opens on MM1's page; page order MM1-MM6, MM9, MM10, SPECIAL (MM10's special stages, the boss rematch room, Fake Man), ENDLESS, WILY'S MEGALOPOLIS.
 
 Crossover stage numbers (`Obj.stage`, `mm6_bosses` mask bits):
 | range | game | stages |
@@ -39,8 +40,8 @@ bosses included (their own table in `mm6_weak.c`, indexed by MM2 boss_id 8-13). 
 from the MM2 page's centre cell once its eight bosses are beaten (design: `tools/crossover/mm2/WILY_DESIGN.md`,
 research `MM2_WILY.md`, flow `tools/crossover/FORTRESS_FLOW.md`). Every game now has its endgame the same way: MM1
 (`mm1/WILY1_DESIGN.md`), MM3 (`mm3/WILY3_DESIGN.md`), MM4 (`mm4/WILY4_DESIGN.md`), MM5 (`mm5/WILY5_DESIGN.md`),
-each with its castle map scenes and its own ending. Mega Man 9 and 10 are required to play since 2026-12-25 (user; `require_all_games` in
-`src/mm6_host.c`), their downloads (DLC) too; headless runs, the QA routes of MM1-MM6, still go without them (see "Mega Man 9" and
+each with its castle map scenes and its own ending. Mega Man 9 and 10 are required to play since 2026-12-25 (user;
+`src/mm6_files.c`), their downloads (DLC) too; headless runs, the QA routes of MM1-MM6, still go without them (see "Mega Man 9" and
 `tools/crossover/mm10/MM10_STAGES.md`, `DLC_STAGES.md`).
 
 ## State of the tree (2026-12-24)

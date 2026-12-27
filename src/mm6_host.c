@@ -14,7 +14,7 @@
 #include "mm6_net.h"
 #include "mm6_menu.h"
 #include "mm6_crossover.h"
-#include "mm6_crossover9.h"
+#include "mm6_files.h"
 #include "mm6_select.h"
 #include "mm6_weapons.h"
 #include "mm6_wname.h"
@@ -46,10 +46,6 @@ static void audio_mix(void *ctx,int16_t *s,size_t n){(void)ctx;mm6_music_mix(s,n
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 #define R(a) cyc_mod_peek((uint16_t)(a))
 #define P(a,v) cyc_mod_poke((uint16_t)(a),(uint8_t)(v))
 /* buster: the X button (CYC_GAME_X) fires the plain buster whatever weapon is
@@ -285,76 +281,10 @@ static void input(void *ctx,uint8_t buttons[2]) {
     }
     mm6_menu_input(buttons);mm6_coop_input(buttons);
 }
-/* Mega Man NES Remix needs all eight games: MM6 is the base cartridge, MM1-MM5 come from --mm-rom-dir DIR or --mmN-rom
- * FILE (all matched by their contents, not their names), MM9 and MM10 from --mm9-dir and --mm10-dir with their downloads
- * (user, 2026-12-25). A folder that is not named is the one beside the program: roms, mm9, mm10. Without any one of the
- * games the game does not start: the error goes to stderr and, in a window, to a message box, before the launcher, which
- * has no picker (user, 2026-12-26). Headless runs (the QA routes of MM1-MM6) go without MM9 and MM10. */
-enum { DIR_ROMS, DIR_MM9, DIR_MM10, DIRS };
-static const char *const k_dir_option[DIRS]={"--mm-rom-dir","--mm9-dir","--mm10-dir"};
-static char s_dir[DIRS][1100];
-static signed char s_dir_ok[DIRS];                       /* the folder's answer + 1; 0: not read yet */
-static int game_dir(int which,const char *dir) {
-    if(s_dir_ok[which] && !strcmp(s_dir[which],dir))return s_dir_ok[which]-1;
-    snprintf(s_dir[which],sizeof s_dir[which],"%s",dir);
-    const int ok=which==DIR_ROMS?mm6_select_add_dir(dir):which==DIR_MM9?mm6_crossover_set_mm9_dir(dir):mm6_crossover_set_mm10_dir(dir);
-    s_dir_ok[which]=(signed char)(!!ok+1);return ok;
-}
-#ifndef _WIN32
-extern char *SDL_GetBasePath(void);extern void SDL_free(void *);   /* (mm6_macos.c: the Mac app's own folder) */
-#endif
-static void default_dirs(void) {
-    static const char *const name[DIRS]={"roms","mm9","mm10"};
-    for(int i=0;i<DIRS;i++) {
-        if(s_dir[i][0] || cyc_session_option_value(k_dir_option[i]))continue;
-        char dir[sizeof s_dir[0]];
-#ifdef _WIN32
-        /* relative to the program's folder when that is the current one, as from Play.bat or the Explorer: a path with
-         * letters outside the computer's code page cannot be opened by its full name */
-        char exe[900];DWORD n=GetModuleFileNameA(NULL,exe,sizeof exe);char *cut=n && n<sizeof exe?strrchr(exe,'\\'):NULL;
-        if(cut)*cut=0;
-        const DWORD here=GetFileAttributesA(name[i]);
-        if(!cut || (here!=INVALID_FILE_ATTRIBUTES && (here&FILE_ATTRIBUTE_DIRECTORY)))snprintf(dir,sizeof dir,"%s",name[i]);
-        else snprintf(dir,sizeof dir,"%s\\%s",exe,name[i]);
-#else
-        char *base=SDL_GetBasePath();snprintf(dir,sizeof dir,"%s%s",base?base:"",name[i]);SDL_free(base);
-#endif
-        game_dir(i,dir);
-    }
-}
-static void require_all_games(const char *mm6) {
-    static int checked;
-    if(checked++)return;
-    if(!cyc_mod_headless())default_dirs();
-    static const char *const names[6]={"Mega Man (USA)","Mega Man 2 (USA)","Mega Man 3 (USA)","Mega Man 4 (USA) (Rev 1 or Rev 0)","Mega Man 5 (USA)","Mega Man 6 (USA)"};
-    const int have[6]={mm6_crossover_has_mm1(),mm6_crossover_has_mm2(),mm6_crossover_has_mm3(),mm6_crossover_has_mm4(),mm6_crossover_has_mm5(),mm6!=NULL};
-    char text[6144];int n=snprintf(text,sizeof text,"Mega Man NES Remix needs Mega Man 1 to 6, 9 and 10 (all USA versions), with the downloads (DLC) of 9 and 10.\n\nMissing:\n");
-    int missing=0,wii=0;
-    for(int i=0;i<6;i++)if(!have[i]){missing++;n+=snprintf(text+n,sizeof text-(size_t)n,"  %s\n",names[i]);}
-    for(int g=9;g<=10 && !cyc_mod_headless();g++){
-        const int has=mm6_crossover_has_wii(g);
-        if(has<=0){wii|=g==9?1:2;n+=snprintf(text+n,sizeof text-(size_t)n,"  Mega Man %d (USA, WiiWare)%s\n",g,has==-2?": some of its downloads (DLC)":has?": files are missing from its folder, or are another version's":"");}
-    }
-    if(!missing && !wii)return;
-    if(missing)n+=snprintf(text+n,sizeof text-(size_t)n,"\nPut the .nes files, under any name, in this folder:\n%s\n",s_dir[DIR_ROMS]);
-    for(int g=0;g<2;g++)if(wii&1<<g)n+=snprintf(text+n,sizeof text-(size_t)n,"\nPut your unpacked Mega Man %d (the folders game and dlc) in this folder:\n%s\n",g?10:9,s_dir[DIR_MM9+g]);
-    fprintf(stderr,"[remix] %s\n",text);
-    if(!cyc_mod_headless())cyc_sdl_error_box("Mega Man NES Remix: games missing",text);
-    exit(1);
-}
-/* no cartridge on the command line: Mega Man 6 is looked up in the folder with the others, and all games are checked now */
-static const char *find_rom(void *ctx) {
-    (void)ctx;
-    for(int i=0;i<DIRS;i++){const char *dir=cyc_session_option_value(k_dir_option[i]);if(dir)game_dir(i,dir);}
-    default_dirs();
-    const char *mm6=mm6_select_find_mm6(s_dir[DIR_ROMS]);
-    require_all_games(mm6);
-    return mm6;
-}
 void mm6_title_power(void);   /* mm6_title.c: the title's game for this power-on */
 static void power(void *ctx) {
     static int again;
-    (void)ctx;require_all_games("");
+    (void)ctx;mm6_files_power();
     /* a second start in one run (an online match, or the launcher after one): nothing of the game before stays, as from a
      * state without the modules' records; online both computers must begin alike */
     for(int i=0;again && i<nes_mod_savestate_hook_count();i++){
@@ -411,14 +341,7 @@ static bool option(void *ctx,const char *name,const char *value) {
         mm6_coop_set(s_coop,s_roster);mm6_controls_refresh();return true;
     }
     if(!strcmp(name,"--mm6-controls-log")){if(s_log)fclose(s_log);s_log=fopen(value,"w");return s_log!=NULL;}
-    if(!strcmp(name,"--mm2-rom")){mm6_select_add_rom(value,2);return mm6_crossover_set_mm2_rom(value);}
-    if(!strcmp(name,"--mm1-rom")){mm6_select_add_rom(value,1);return mm6_crossover_set_mm1_rom(value);}
-    if(!strcmp(name,"--mm3-rom")){mm6_select_add_rom(value,3);return mm6_crossover_set_mm3_rom(value);}
-    if(!strcmp(name,"--mm4-rom")){mm6_select_add_rom(value,4);return mm6_crossover_set_mm4_rom(value);}
-    if(!strcmp(name,"--mm5-rom")){mm6_select_add_rom(value,5);return mm6_crossover_set_mm5_rom(value);}
-    if(!strcmp(name,"--mm9-dir"))return game_dir(DIR_MM9,value) || !cyc_mod_headless();   /* (in a window require_all_games says what is wrong) */
-    if(!strcmp(name,"--mm10-dir"))return game_dir(DIR_MM10,value) || !cyc_mod_headless();   /* [MM10] */
-    if(!strcmp(name,"--mm-rom-dir"))return game_dir(DIR_ROMS,value) || !cyc_mod_headless();
+    {const int files=mm6_files_option(name,value);if(files>=0)return files!=0;}   /* where the games are */
     if(!strcmp(name,"--progress-file"))return mm6_save_set_path(value);
     if(!strcmp(name,"--mm2-stage"))return mm6_crossover_set_stage(value);
     if(!strcmp(name,"--mm2-dump"))return mm6_crossover_set_dump(value);
@@ -621,10 +544,10 @@ const CycHostExtras *cyc_host_extras(void) {
         {"--aspect",true,"fit|stock|16-9|21-9|32-9: development terrain aspect"},
         {"--coop-view",true,"shared|split|player1|player2: local co-op presentation"},
         {"--mm6-coop-poke",true,"FRAME:SEAT:HEX_ADDRESS:HEX_VALUE: personal QA prerequisite"}};
-    static const CycHostExtras extras={.power_on=power,.input=input,.frame_end=end,.audio_mix=audio_mix,.state_loaded=state_loaded,.option=option,.tcp_setup=tcp,.report_info=report_info,.find_rom=find_rom,
+    static const CycHostExtras extras={.power_on=power,.input=input,.frame_end=end,.audio_mix=audio_mix,.state_loaded=state_loaded,.option=option,.tcp_setup=tcp,.report_info=report_info,.find_rom=mm6_files_find,.files_ready=mm6_files_ready,.load_setting=mm6_files_load_setting,.save_settings=mm6_files_save_settings,
         .options=options,.option_count=sizeof options/sizeof *options,.input_profile=&profile,
 #ifdef CYC_WITH_RECOMP_UI
-        .menu_items=menu_items,.menu_item_count=sizeof menu_items/sizeof *menu_items,.menu_callbacks=&menu_callbacks,
+        .menu_items=menu_items,.menu_item_count=sizeof menu_items/sizeof *menu_items,.menu_callbacks=&menu_callbacks,.game_files=&mm6_files_list,
 #ifdef CYC_HOST_EXTRAS_HAS_NETPLAY_VALUE_POLICY
         .menu_netplay_value_allowed=menu_netplay_allowed,
 #endif
