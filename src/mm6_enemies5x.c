@@ -45,25 +45,27 @@ static struct {
 #define WEAK_TYPES(w) __attribute__((weak)) int en5x_##w##_types(int k, En5xType *o, int cap) { (void)k; (void)o; (void)cap; return 0; }
 WEAK_KIND(d5a) WEAK_KIND(d5b) WEAK_KIND(w5a) WEAK_KIND(w5b) WEAK_KIND(h5) WEAK_KIND(e5)
 WEAK_TYPES(d5a) WEAK_TYPES(d5b) WEAK_TYPES(w5a) WEAK_TYPES(w5b) WEAK_TYPES(h5)
+/* Direct calls, not a table of function pointers: the table was miscompiled by MinGW
+ * (a call through its d5b slot jumped into the middle of d5b_tracing and crashed on PLAY). */
 static int ask_kind(int k, int type, En5xAnim *x, int cap)      /* -1 = nobody's */
 {
-    static int (*const k_w[])(int, int, En5xAnim *, int) = {en5x_d5a_kind, en5x_d5b_kind, en5x_w5a_kind,
-                                                              en5x_w5b_kind, en5x_h5_kind, en5x_e5_kind};
-    for (unsigned i = 0; i < sizeof k_w / sizeof k_w[0]; ++i) {
-        int n = k_w[i](k, type, x, cap);
-        if (n >= 0) return n > cap ? cap : n;
-    }
+    int n;
+    if ((n = en5x_d5a_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
+    if ((n = en5x_d5b_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
+    if ((n = en5x_w5a_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
+    if ((n = en5x_w5b_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
+    if ((n = en5x_h5_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
+    if ((n = en5x_e5_kind(k, type, x, cap)) >= 0) return n > cap ? cap : n;
     return -1;
 }
 static int ask_types(int k, En5xType *o, int cap)
 {
-    static int (*const k_w[])(int, En5xType *, int) = {en5x_d5a_types, en5x_d5b_types, en5x_w5a_types,
-                                                         en5x_w5b_types, en5x_h5_types};
     int n = 0;
-    for (unsigned i = 0; i < sizeof k_w / sizeof k_w[0] && n < cap; ++i) {
-        int m = k_w[i](k, o + n, cap - n);
-        if (m > 0) n += m > cap - n ? cap - n : m;
-    }
+    if (n < cap) { int m = en5x_d5a_types(k, o + n, cap - n); if (m > 0) n += m > cap - n ? cap - n : m; }
+    if (n < cap) { int m = en5x_d5b_types(k, o + n, cap - n); if (m > 0) n += m > cap - n ? cap - n : m; }
+    if (n < cap) { int m = en5x_w5a_types(k, o + n, cap - n); if (m > 0) n += m > cap - n ? cap - n : m; }
+    if (n < cap) { int m = en5x_w5b_types(k, o + n, cap - n); if (m > 0) n += m > cap - n ? cap - n : m; }
+    if (n < cap) { int m = en5x_h5_types(k, o + n, cap - n); if (m > 0) n += m > cap - n ? cap - n : m; }
     return n;
 }
 
