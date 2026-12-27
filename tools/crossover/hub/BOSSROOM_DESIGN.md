@@ -1,7 +1,7 @@
 # The boss rematch room ([HUB], `src/mm6_hub.c`)
 
 A tall hall of teleporter capsules, one per Robot Master of all six games (46: MM1 6, MM2-MM6 8 each),
-reached from a 7th stage select page, BOSS REMATCH.
+reached from the centre of the stage select's SPECIAL page (its own page, BOSS REMATCH, till 2026-12-26).
 
 ## What the user asked for (2026-12-13)
 - Entry: a new select page whose centre opens the room.
@@ -22,7 +22,7 @@ reached from a 7th stage select page, BOSS REMATCH.
 - A win refills the weapons and saves. A death goes back to the hall (no life refunded); a game over
   goes to MM6's menu, and CONTINUE restarts the hall.
 - The exit capsule (top floor, upper right) stays dark until all are won; touching it sets the
-  "cleared" flag, clears the won capsules (the room can be run again) and returns to the BOSS REMATCH page,
+  "cleared" flag, clears the won capsules (the room can be run again) and returns to the SPECIAL page,
   which then reads CLEAR.
 
 ## MM9's Robot Masters (user, 2026-12-21)
@@ -86,7 +86,7 @@ tiles = the glass with its light removed (copies made in free CHR slots), set at
 with no two neighbours of a row from the same game. Slots are numbered floor by floor, lower row first.
 
 ## Flow (all through existing hooks)
-- Select (`mm6_select.c`): page 7 comes last, after MM6 (MM1 MM2 MM3 MM4 MM5 MM6 REMATCH, then back to MM1; the select opens on MM1 since 2026-12-14);
+- Select (`mm6_select.c`): since 2026-12-26 (user) the centre of the SPECIAL page (11, `MM6_SPECIAL_PAGE`), with MM10's special stages above and Fake Man at its right; page 7 is only an old name for it (`MM6_SELECT_PAGE=7`, saved states). Before that: page 7 comes last, after MM6 (MM1 MM2 MM3 MM4 MM5 MM6 REMATCH, then back to MM1; the select opens on MM1 since 2026-12-14);
   its centre chooses `MM6X_HUB`, `$51 = 0`. MM6's boss intro screen is skipped (`mm6.hub.boss-show`,
   3C:80C5: the only new hook).
 - Capsule touched: MM6's teleport out (`beam_out`, as `mm6_wily3h.c`), `$F0 = 1`.
@@ -94,7 +94,7 @@ with no two neighbours of a row from the same game. Slots are numbered floor by 
   with CE58's clears, `$F0 = 2`; after the rematch, back to the hall at the capsule's page (`$F0 = 2`).
 - Boss room: MM6's beaten test (3F:F523 from F950) answers "not beaten" while `mm6_hub_rematch()`
   (`mm6_bosses.c`), so the fight runs for crossover and MM6 bosses alike.
-- EXIT STAGE from the hall or a rematch returns to the BOSS REMATCH page.
+- EXIT STAGE from the hall or a rematch returns to the SPECIAL page.
 
 ## Save and state
 - Progress file version 15: file bytes 33-39 = won mask (46 bits) + flags (bit 0 cleared). Version 30: bytes 251-256, MM10's.
@@ -106,6 +106,6 @@ with no two neighbours of a row from the same game. Slots are numbered floor by 
   Man, Enker, Punk and Ballade as beaten, `=m<hex>` those of the mask (bit 0 Fake Man); `MM6_HUB_TRACE=1` traces.
 - `--mm2-stage hub` starts the room from MM6's Blizzard cell.
 - Routes: `qa/routes/hub-rematch.route` (capsule -> Snake Man -> win -> dark capsule),
-  `qa/routes/hub-select.route` (select page 7 -> hall). They are not `x-*` routes: the crossover
+  `qa/routes/hub-select.route` (the SPECIAL page's centre -> hall). They are not `x-*` routes: the crossover
   regression compares builds that both have the room.
 - Boss hp for quick wins: object slot 8, `$03ED`.

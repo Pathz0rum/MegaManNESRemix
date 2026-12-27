@@ -964,6 +964,13 @@ addr = 0xCE58
 length = 8
 crc32 = 0xD847B9E8
 
+# mm6_megal.c [MG]: 3E:CE58, back to the stage select from a card of WILY'S MEGALOPOLIS.
+[[mod_function_hook]]
+id = "mm6.megal.new-stage"
+addr = 0xCE58
+length = 8
+crc32 = 0xD847B9E8
+
 [[mod_function_hook]]
 id = "mm6.wily4.loaded"
 addr = 0xCE29

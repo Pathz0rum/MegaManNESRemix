@@ -26,7 +26,7 @@ Generic 3 1 6; Blade 1 1 1; Pump 2 2 1; Chill 1 2 1; Commando 1 1 1; Sheep 1 1 1
 **Enker 1 0 3; Punk 3 0 0; Ballade 0 3 0**. The masters' rows are in `k_dmg10` (`mm6_weak.c`), the three's in `spec_takes10` (`mm6_b10_enker.h`).
 
 ## Getting them
-Owned when the special stage is cleared (`mm6_bosses_special10()` bits 0-2), so no save change. After the fight MM6's own way runs: weapon-get screen, CONTINUE / RETRY / SAVE, the MM10 SPECIAL page.
+Owned when the special stage is cleared (`mm6_bosses_special10()` bits 0-2), so no save change. After the fight MM6's own way runs: weapon-get screen, CONTINUE / RETRY / SAVE, the SPECIAL page.
 In the weapon-get demo B is only tapped, so the mirror stays up 40 frames there. The object MM10 leaves after the defeat (04070000: record $802E8C78, init $800391D0) was not decoded.
 
 ## Not as in MM10

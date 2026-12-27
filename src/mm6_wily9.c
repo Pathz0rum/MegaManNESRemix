@@ -2,6 +2,7 @@
  * State: savestate record "mm6.wily9"; beaten / flags / rematches in save version 18. */
 #include "mm6_scene9.h"   /* [MM9] */
 #include "mm6_wily9.h"
+#include "mm6_megal.h"
 #include "mm6_wily9h.h"
 #include "mm6_crossover.h"
 #include "mm6_bosses.h"
@@ -109,6 +110,7 @@ int mm6_wily9_result(void)
     mm6_wily9h_result();
     if (S.warp) { S.warp = 2; return 0; }
     if (R(0xF0) != 1) return 0;                          /* a death: MM6 reloads at $0684 */
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     P.beaten |= (uint8_t)(1u << (k - W1));
     int nk = k + 1;
     while (nk <= W4 && !mm6_crossover_stage_ready(nk)) ++nk;

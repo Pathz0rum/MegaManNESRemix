@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "mm6_scene9.h"   /* [MM9] */
+#include "mm6_megal.h"
 #include "cyc_mod.h"
 #include "mod_function_hooks.h"
 #include "mod_runtime.h"
@@ -169,6 +170,7 @@ void mm6_skip_draw(uint32_t *out, int width, int height, int origin)
 static int on_ending(uint16_t addr)
 {
     (void)addr;
+    if (mm6_megal_run()) return 0;                                 /* [MG] no ending comes */
     if (!cyc_mod_isolated()) { S.mm6_ending = 1; S.armed = 0; S.hold = 0; }
     if (getenv("MM6_SKIP_DEBUG")) fprintf(stderr, "[skip] MM6 ending starts\n");
     return 0;

@@ -18,6 +18,7 @@
  *     stages). Wily 4's warp item calls mm6_wily1_warp: a reload at the next arena's page.
  * State: savestate record "mm6.wily1" (no NES RAM claimed). */
 #include "mm6_wily1.h"
+#include "mm6_megal.h"
 #include "mm6_endnes.h"
 #include "mm6_crossover.h"
 #include "mm6_crossover1.h"
@@ -151,6 +152,7 @@ int mm6_wily1_result(void)
     }
     if (f != 1) return 0;
     (void)down;
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     if (k < W4 && mm6_crossover_stage_ready(k + 1)) {   /* the next Wily stage at once (no life lost) */
         mm6_crossover_choose(k + 1);
         W_(0x0684, 0); W_(0x0685, 0); W_(0x0686, 0);

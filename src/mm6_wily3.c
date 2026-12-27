@@ -20,6 +20,7 @@
  *     death_handler rule). Game over: CONTINUE restarts the stage reached with full energy.
  * QA: MM6_WILY3_CLEAR=N forces the clear ($F0 = 1) N frames after a Break Man / Wily stage loads. */
 #include "mm6_wily3.h"
+#include "mm6_megal.h"
 #include "mm6_endnes.h"
 #include "mm6_crossover.h"
 #include "mm6_bosses.h"
@@ -153,6 +154,7 @@ static int on_result(uint16_t addr)
     if (!s_on || k < 0 || R(0x51) != 0 || !castle(k)) return 0;
     S.live = 0; S.down = 0;
     if (f != 1) return 0;
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     if (k == BREAK) {                                    /* Break Man beaten: Gamma, then Wily 1 */
         mm6_bosses_set_beaten(mm6_bosses_beaten() | 1ull << BREAK);
         S.progress &= 0x80;

@@ -27,6 +27,7 @@
  * Sound: MM2 tracks $12 (intro) / $11 (map) and sounds $28 / $FD on the mod's MM2 driver
  * (mm6_music_mm2). MM6 is asked for its silent track $1A when the scene starts; MM2 requests are
  * passed on only once MM6's request byte $DC is free, so MM6's own request cannot cancel them. */
+#include "mm6_megal.h"
 #include "mm6_scene9.h"   /* [MM9] */
 #include "mm6_scene10.h"  /* [MM10] */
 #include "mm6_scene2.h"
@@ -446,6 +447,7 @@ static void end_scene(void)
 static int on_map(uint16_t addr)
 {
     (void)addr;
+    if (mm6_megal_on_map()) return 1;                                /* [MG] (mm6_megal.c) */
     if (mm6_scene3_on_map()) return 1;                               /* MM3's scenes (mm6_scene3.c) */
     if (mm6_scene4_on_map()) return 1;                               /* [C4] MM4's scenes (mm6_scene4.c) */
     if (mm6_scene5_on_map()) return 1;                               /* [C5] MM5's scenes (mm6_scene5.c) */
@@ -476,6 +478,7 @@ static int on_map(uint16_t addr)
 static int on_wait(uint16_t addr)
 {
     (void)addr;
+    if (mm6_megal_on_wait()) return 0;                               /* [MG] */
     if (mm6_scene3_on_wait()) return 0;
     if (mm6_scene4_on_wait()) return 0;                              /* [C4] */
     if (mm6_scene5_on_wait()) return 0;                              /* [C5] */
@@ -503,7 +506,7 @@ static int on_wait(uint16_t addr)
     return 0;
 }
 
-int mm6_scene2_active(void) { return S.phase != P_OFF || mm6_ending2_active() || mm6_scene3_active() || mm6_scene4_active() || mm6_scene1_active() || mm6_scene5_active() || mm6_scene9_active() || mm6_scene10_active(); }   /* [C5] [MM9] */
+int mm6_scene2_active(void) { return S.phase != P_OFF || mm6_ending2_active() || mm6_scene3_active() || mm6_scene4_active() || mm6_scene1_active() || mm6_scene5_active() || mm6_scene9_active() || mm6_scene10_active() || mm6_megal_active(); }   /* [C5] [MM9] */
 
 /* ---- savestate ---------------------------------------------------------------------- */
 static int ss_get(uint8_t *out, int cap)

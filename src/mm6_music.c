@@ -239,13 +239,12 @@ static int mm1_track_for(uint8_t id, int stage)
     }
 }
 /* [SEL] Stage select: each page plays its game's own stage-select theme (MM1 05:$B6DA $01, MM2 $0C,
- * MM3 $10, MM4 39:$8879[2] $10, MM5 17:$812C $0D); MM6's page and the rematch page keep MM6's ($0F).
+ * MM3 $10, MM4 39:$8879[2] $10, MM5 17:$812C $0D); MM6's page and those in its frame (special stages, Endless) keep MM6's ($0F).
  * mm6_select's F100 hook names the page the screen opens on; MM6's $0F request that follows plays that
  * page's track. A page flip switches between them: to a foreign theme, MM6's driver gets its silent
  * track $1A; back to MM6, its $0F is pushed into MM6's sound queue ($B0,$D9 as 3E:C8B2 does). */
 static const uint8_t k_sel_track[6] = {0, 0x01, 0x0C, 0x10, 0x10, 0x0D};
-enum { SEL_MM9 = 9, SEL_MM10 = 10, SEL_DLC10 = 11 };   /* mm6_select.c's PAGE_MM9, PAGE_MM10, PAGE_DLC10 */
-#define SEL_IS10(p) ((p) == SEL_MM10 || (p) == SEL_DLC10)
+enum { SEL_MM9 = 9, SEL_MM10 = 10 };   /* mm6_select.c's PAGE_MM9, PAGE_MM10 */
 /* [MM10] an MM9 song: MM10's stops (one Wii song at a time) */
 static void start9(int song) { mm6_music10_stop(); mm6_music9_start(song); }
 static int s_sel_open;          /* page named at F100, for the next $0F (0 none) */
@@ -269,12 +268,12 @@ static void mm6_push(uint8_t id)
 }
 void mm6_music_select_open(int page) { s_sel_open = s_on ? page : 0; }
 /* [MM10] the page's select theme is MM9's or MM10's own and playing */
-static int sel_wii(int page) { return (page == SEL_MM9 && mm6_music9_song() == M9_STAGESELECT) || (SEL_IS10(page) && mm6_music10_song() == M10_STAGESELECT); }
+static int sel_wii(int page) { return (page == SEL_MM9 && mm6_music9_song() == M9_STAGESELECT) || (page == SEL_MM10 && mm6_music10_song() == M10_STAGESELECT); }
 void mm6_music_select_page(int old_page, int page)
 {
     if (!s_on || cyc_mod_isolated()) return;
     if (getenv("MM6_MUSIC_DEBUG")) fprintf(stderr, "[music] frame %u select page %d -> %d\n", (unsigned)cyc_ring_frame, old_page, page);
-    if ((page == SEL_MM9 && mm6_music9_ready()) || (SEL_IS10(page) && mm6_music10_ready())) {   /* [MM9] [MM10] their pages have their select themes */
+    if ((page == SEL_MM9 && mm6_music9_ready()) || (page == SEL_MM10 && mm6_music10_ready())) {   /* [MM9] [MM10] their pages have their select themes */
         if (sel_ready(old_page)) { if (S.track != 0xFF) queue(k_drv[S.game].stop); S.track = 0xFF; S.paused = 0; }
         else if (!sel_wii(old_page)) mm6_push(0x1A);
         mm6_music9_stop();
@@ -631,7 +630,7 @@ static int on_request(uint16_t addr)
             cyc_mod_set_regs(&r);
             return 0;
         }
-        if (SEL_IS10(page) && mm6_music10_ready()) {   /* [MM10] */
+        if (page == SEL_MM10 && mm6_music10_ready()) {   /* [MM10] */
             mm6_music10_start(M10_STAGESELECT);
             r.a = 0x1A;
             cyc_mod_set_regs(&r);

@@ -162,7 +162,7 @@ Not known differences, but nobody has compared them yet:
 
 | Difference | Kind |
 |---|---|
-| He is on the last page of the stage select (BOSS REMATCH), grey until all eight bosses and the castle are beaten in every MM9 version installed. In MM9 it is a paid extra, not tied to the three modes | choice |
+| He is on the stage select's SPECIAL page, beside the boss rematch room, grey until all eight bosses and the castle are beaten in every MM9 version installed. In MM9 it is a paid extra, not tied to the three modes | choice |
 | The corridor on pages 25-21 scrolls freely both ways; MM9 has gates there that only let him through one way | choice |
 | Two pairs of sprite banks; two enemies that share a sprite colour row have one's colours when both are in view | limit |
 | Fake Man: two of his blues are MM6 palette colours picked to look nearest to MM9's | limit |

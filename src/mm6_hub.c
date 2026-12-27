@@ -20,7 +20,7 @@
  * A won capsule is dark: its four glass cells are switch cells (the converter's $0340 mechanism, set
  * at every hall load, 3E:CDC3), alternate tiles = the same glass with the light taken out. The exit
  * capsule (top floor, upper right) is dark until every available Robot Master is won; touching it
- * marks the room cleared, clears the won mask and returns to the select (page 7 shows CLEAR).
+ * marks the room cleared, clears the won mask and returns to the select (the SPECIAL page shows CLEAR).
  * [MM9] With MM9's stages the hall has a fifth floor and 55 Robot Masters (k_order9; BOSSROOM_DESIGN.md).
  * [MM10] With MM10's: five floors and 57 (k_order10), or with both games six floors and 66 (k_order910).
  * QA: MM6_HUB_OPEN=1 opens the room without the bosses beaten; MM6_HUB_TRACE=1 traces; MM6_HUB_FAKE=1 the guests (Fake

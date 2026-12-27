@@ -17,6 +17,7 @@
  * QA (mm6_wily4.h): MM6_WILY4_CLEAR, MM6_WILY4_PAGE, MM6_WILY4_TRACE. */
 #include "mm6_bass.h"
 #include "mm6_wily4.h"
+#include "mm6_megal.h"
 #include "mm6_endnes.h"
 #include "mm6_crossover.h"
 #include "mm6_bosses.h"
@@ -156,6 +157,7 @@ static int on_result(uint16_t addr)
     if (mm6_wily4h_result()) { S.live = 0; return 0; }   /* [H4] a Wily 3 pad's warp: reloaded there */
     S.live = 0; S.down = 0;
     if (f != 1) return 0;
+    if (mm6_megal_clear()) return 0;                     /* [MG] the run's next stage */
     S.beaten |= (uint8_t)(1u << (k - C1));
     if (k == W4) {                                       /* the castle is cleared: the ending */
         S.flags = (uint8_t)((S.flags & ~7) | F_CLEAR);
