@@ -24,9 +24,9 @@
  * back to the stage's row 15) and the same rule from its terrain probe
  * (dive_probe): player, shots and MM6 objects. The drivers keep the layer and
  * the line in en_stage_ram() (bytes DV_*); the enemies clamp to the line while
- * the layer is on (DIVE_LAYER_MOVES), else to the water that is drawn (the
- * top of the water column above them, as MM4's line is on every other Dive
- * screen: the surface where the player last splashed). */
+ * the layer is on (DIVE_LAYER_MOVES), else to the surface drawn on their
+ * screen (water_line; MM4's line is on every other Dive screen the surface
+ * where the player last splashed). */
 #include "mm6_enemies_ai.h"
 #include "mm6_layer4.h"
 #include "mm6_crossover4.h"
@@ -128,18 +128,38 @@ static int count_role(const Obj *o, int role)
     for (int s = FIRST_SLOT; s <= LAST_SLOT; ++s) n += R(O_TYPE + s) == t && (R(O_PHASE + s) & 0xF0) == role;
     return n;
 }
-/* the water line an enemy clamps to (see the top comment) */
+/* the water's surface in one column: the first water with air on it, up from y through water and walls
+ * (from the air: the water right below). -1: none here */
+static int surface_at(int stage, int x, int y)
+{
+    int c = en4_coll(stage, x, y);
+    if (!c) {
+        for (int i = 0; i < 3 && !c; ++i) c = en4_coll(stage, x, y += 16);
+        return c == 6 ? y & ~15 : -1;
+    }
+    for (; y >= 16 && c; y -= 16) {
+        int up = en4_coll(stage, x, y - 16);
+        if (c == 6 && !up) return y & ~15;
+        c = up;
+    }
+    return -1;
+}
+/* the water line an enemy clamps to (see the top comment). A column without a surface (inside a
+ * bridge's pillar, under a beam or a block at the top) takes the nearest one of the screen: MM4 has
+ * one line for the room. The top of the water right above him is not it: the skimmer, which swims
+ * through walls, was put under the beam it was in. */
 static int water_line(const Obj *o)
 {
     const uint8_t *r = en_stage_ram();
     if (DIVE_LAYER_MOVES && r[DV_ON]) return r[DV_LINE];
-    int x = px(o->x), y = px(o->y), i;
+    int x = px(o->x), y = px(o->y), page = x & ~255;
     if (y < 0 || y >= 240) return 0;
-    for (i = 0; i <= 48 && en4_coll(o->stage, x, y) != 6; i += 16) y += 16;   /* above it: the water below */
-    if (i > 48) return 0;
-    y &= ~15;
-    while (y >= 16 && en4_coll(o->stage, x, y - 16) == 6) y -= 16;
-    return y;
+    for (int i = 0; i < 16; ++i)
+        for (int side = i ? -16 : 16; side <= 16; side += 32) {
+            int cx = x + side * i, l;
+            if ((cx & ~255) == page && (l = surface_at(o->stage, cx, y)) >= 0) return l;
+        }
+    return 0;
 }
 
 /* ---- $5F ceiling smasher (3B:$A952) --------------------------------------
