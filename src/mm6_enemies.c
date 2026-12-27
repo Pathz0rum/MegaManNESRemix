@@ -1662,6 +1662,35 @@ int mm6_enemies_side(int type, int page)
     return local != s_st[stage].boss && page_now() == R(0x57) && s_room >= 0 && room_of(stage, page) == s_room && side_kind(kind_of(stage, local));
 }
 
+/* [MM9] The kinds the Black Hole Bomb drags in: every enemy of the Robot Masters' stages, in the castles too, but not what cannot
+ * be hurt, and not these: beams, flames, blocks and generators; mid-bosses and their pieces. (A castle's own kinds are its bosses.) */
+static int drag_kind(const Mm2Kind *kd)
+{
+    static const uint8_t k1[] = {0x0C, 0x0F, 0x10, 0x18, 0x19, 0x1B, 0x24, 0x25, 0x27, 0x2C, 0x2F, 0x30, 0x32, 0x42, 0xFE},
+        k2[] = {0x02, 0x03, 0x05, 0x06, 0x07, 0x09, 0x0F, 0x10, 0x11, 0x19, 0x1A, 0x1C, 0x23, 0x2E, 0x2F, 0x32, 0x33, 0x40, 0x41, 0x44, 0x52},
+        k3[] = {0x1C, 0x3A, 0x3E, 0x63, 0x71, 0x73}, k4[] = {0x24, 0x2B, 0x30, 0x40, 0x52}, k5[] = {0x40, 0x44};
+    static const struct { const uint8_t *k; unsigned n; } k_not[6] = {{0}, {k1, sizeof k1}, {k2, sizeof k2}, {k3, sizeof k3}, {k4, sizeof k4}, {k5, sizeof k5}};
+    if (kd->game == 9) return kd->hp < 15 && mm6_en9x_side(kd->type);
+    if (kd->game < 1 || kd->game > 5 || kd->type >= 0x80 && kd->game <= 2 || kd->game > 2 && kd->hp >= 20) return 0;
+    if (kd->game == 1) {                                      /* (no weapon of MM1 hurts it) */
+        int any = 0;
+        for (int i = 0; i < 7; ++i) any |= kd->dmg1[i];
+        if (!any) return 0;
+    }
+    for (unsigned i = 0; i < k_not[kd->game].n; ++i) if (k_not[kd->game].k[i] == kd->type) return 0;
+    for (unsigned i = 0; i < NK_STATIC; ++i) if (k_mm2_kind[i].game == kd->game && k_mm2_kind[i].type == kd->type) return 1;
+    return 0;
+}
+/* [MM9] may the Black Hole Bomb drag the object of slot s in (mm6_weapons.c wpn_drag)? */
+int mm6_enemies_drag(int s)
+{
+    const int stage = stage_now(), local = s_local_of_type[R(O_TYPE + s)];
+    if (local < 0 || R(O_BANK + s) != 0x39) return R(O_BANK + s) != 0x31 && R(O_HP + s) < 8;   /* MM6's own: no boss, no mid-boss */
+    if (stage < 0 || local >= s_st[stage].nkinds || local == s_st[stage].boss || (R(O_FLAGS + s) & EXPL_FLAG)) return 0;
+    const Mm2Kind *kd = kind_of(stage, local);
+    return drag_kind(kd);
+}
+
 /* as 3F:E485: off the camera's 256 px or above/below the screen */
 int en_offscreen(const Obj *o)
 {
@@ -1695,11 +1724,12 @@ int en_offscreen(const Obj *o)
 static int take_hits(Obj *o);
 /* Weapon hits from MM6's shots ($056C = weapon << 4 | damage). 1 = hurt, 2 = killed.
  * MM6_ENEMY_TRACE logs each hit: the shot byte and the hp before / after. */
+static int s_took2;                                       /* this object was killed by a hit in the AI run going on */
 int en_take_hits(Obj *o)
 {
     uint8_t v = R(O_INBOX + o->slot);
     int hp = o->hp, r = take_hits(o);
-    if (r == 2) mm6_stats_kill(o->slot);
+    if (r == 2) { s_took2 = 1; mm6_stats_kill(o->slot); }
     if (s_trace && v && (r || hp != o->hp))
         fprintf(stderr, "[enemies] hit %s ($%02X) shot $%02X hp %d -> %d%s\n", o->kd->name, o->kd->type, v, hp, o->hp, r == 2 ? " killed" : "");
     return r;
@@ -1927,10 +1957,12 @@ static int boss_hits(Obj *o)
         return 1;
     }
     if (bg == 9 || bg == 10) {
-        /* [MM9] [MM10] the buster 1 (a full charge 3, as MM5's), the chart's picks (td) their themed damage, other weapons the
-         * buster's (Plant Barrier / Centaur Flash 0). MM9 ignores hits for 20 frames. hp as MM4's. */
-        if (v == 0x14) dmg = 2;
-        else if (w == 1) dmg = (v & 0x0F) >= 3 ? 3 : 1;
+        /* [MM9] [MM10] the buster 1 (a full charge 3, as MM5's), the chart's picks (td) their themed damage, other weapons 1
+         * (Plant Barrier / Centaur Flash 0). Splash Woman: the buster 2, a full charge 4, as in MM9 ($80274588; user, 2026-12-26).
+         * MM9 ignores hits for 20 frames. hp as MM4's. */
+        const int splash = o->stage == MM6X_MM9_FIRST + 5;
+        if (v == 0x14) dmg = splash ? 3 : 2;
+        else if (w == 1) dmg = ((v & 0x0F) >= 3 ? 3 : 1) + splash;
         else if (td >= 0) dmg = td;
         else dmg = (w == 0x9 || w == 0xC) ? 0 : 1;
         if (!dmg) { boss_sound(bg, 0x27); return 0; }
@@ -2381,6 +2413,7 @@ int en_run_now(int s)
 static int run_slot(int s)
 {
     if (s < FIRST_SLOT || s > LAST_SLOT) return 0;
+    if (mm6_weapons_drag(s)) return 1;                        /* [MM9] Black Hole Bomb (MM6's own objects too) */
     if (s == 8 && R(O_TYPE + s) == 0x93) {
         boss_intro();
         /* MM1 Elec Man: the floor over the ladder closes first (MM1 drops him in after it). The
@@ -2423,6 +2456,7 @@ static int run_slot(int s)
     load(&o, s, stage, local);
     o.hp = (int8_t)R(O_HP + s);
     int id = R(O_INDEX + s);
+    s_took2 = 0;
     if (((stage >= 24 && stage < 32) || mm6x_is_mm5x(stage)) && s != 8 && o.phase == EN5_FALL_UP) fall_up5(&o);   /* Gravity Hold's kill, not the AI */   /* [G4] castle too */
     else kind_ai(o.kd)(&o);
     /* MM5 Robot Master stunned after a hit (1C:82C3 skips contact while the boss slot's stun is
@@ -2431,6 +2465,13 @@ static int run_slot(int s)
     if (stage >= 24 && stage < 32 && s == 8 && o.kd->type == k_mm2_boss[stage].body && R(0x0640) && !o.fate) {
         if (o.cls >> 4 == 1) o.cls = (uint8_t)(0xA0 | (o.cls & 0x0F));
         else if (o.cls >> 4 == 6) o.cls = 0;
+    }
+    /* [MM9] dragged into the Black Hole Bomb's middle, and its AI does not take the hit it got there (a shot, or an enemy
+     * that nothing hurts just now): a child is gone at once, a placed one dies two frames later */
+    const int sunk = mm6_weapons_drag_end(s, s_took2);
+    if (sunk && !o.fate && o.hp <= 0 && R(O_TYPE + s)) {
+        if (id == 0xFF) o.fate = 2;
+        else if (sunk > 2) { o.fate = o.kd->game == 1 ? 7 : 1; mm6_stats_kill(s); }
     }
     if (!o.fate && en_offscreen(&o)) o.fate = 2;
     if (o.fate == 2) mm6_wide_left(id);

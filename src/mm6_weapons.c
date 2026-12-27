@@ -54,6 +54,7 @@
 #include "mm6_wily2.h"
 #include "mm6_wily3.h"
 #include "cyc_core.h"
+#include "cyc_ring.h"
 #include "mod_function_hooks.h"
 #include "mm6_keep.h"
 #include "mod_savestate.h"
@@ -107,6 +108,10 @@ static uint8_t s5_cur, s5_en[SHARED_N], s5_letters, s_stash, s1_magnet, s9_won, 
  * the object type it was frozen as (a new object in the slot is not frozen) */
 #define FRZ_N 14
 static uint8_t s1_frz[FRZ_N], s1_frz_type[FRZ_N];
+/* [MM9] Black Hole Bomb (savestate record "mm6.wpndrag", only while something is caught): per enemy slot 8-$15 the type it was
+ * caught as (0 none), its class before that ($00 = it outlived the middle: not caught again), and the middle of its hole */
+typedef struct { uint8_t type, cls, xpage, x, y; } Drag;
+static Drag s_drag[FRZ_N];
 /* [B1b] hostile owner (mm6_weapons.h "foe"; the Copy Robot, mm6_boss1w_copy.c). Savestate record
  * "mm6.wpnfoe": f_mask bit s = shot slot s (1-7) belongs to the foe; f_owner = its enemy slot (0 none);
  * f_proxy = the enemy slot MM6's contact check meets when a foe shot touches Mega Man; f_dmg its damage;
@@ -460,6 +465,62 @@ static void frz_tick(void)
     for (int i = 0; i < FRZ_N; ++i)
         if (s1_frz[i] && frozen1(8 + i)) --s1_frz[i];
 }
+/* ---- [MM9] the Black Hole Bomb's pull ($800450DC, every ordinary enemy's state for it): no AI and no boxes; straight to the
+ * middle, through walls, at 4 px a frame less 1/8 px for each px it is away (at least 1 px a frame), also when the hole is gone
+ * by then; 8 px from it it dies as from any shot, whatever its hp ---- */
+static int drag_trace(void) { static int on = -1; if (on < 0) on = getenv("MM6_DRAG_TRACE") != NULL; return on; }   /* QA */
+#define DLOG(...) do { if (drag_trace()) fprintf(stderr, "[drag] f%u ", (unsigned)cyc_ring_frame), fprintf(stderr, __VA_ARGS__); } while (0)
+static int dragged(int slot) { return s_drag[slot - 8].type && s_drag[slot - 8].cls; }
+int wpn_drag(int t, int x, int y)
+{
+    if (s_foe || t < 8 || t > 0x15 || !hittable(t) || R(0x0642)) return 0;   /* (not while a boss's energy bar shows) */
+    Drag *d = &s_drag[t - 8];
+    const int c = R(O_CLASS + t) >> 4;
+    if (d->type && d->type != R(O_TYPE + t)) memset(d, 0, sizeof *d);
+    if (d->type || c == 2 || c == 3 || c == 6 || c == 8 || wpn_hb_w(R(O_HITBOX + t)) > 20 || !mm6_enemies_drag(t)) return 0;
+    d->type = R(O_TYPE + t); d->cls = R(O_CLASS + t);
+    d->xpage = (uint8_t)(x >> 8); d->x = (uint8_t)x; d->y = (uint8_t)y;
+    W(O_CLASS + t, 0); W(O_INBOX + t, 0);
+    mm6_coop_hit(t);                                           /* (whose kill it is) */
+    DLOG("slot %02X type %02X caught at %d,%d hp %d for %d,%d\n", t, d->type, R(O_XPAGE + t) << 8 | R(O_X + t), R(O_Y + t), R(0x03E5 + t), x, y);
+    return 1;
+}
+/* a new hole: what outlived the last one may be caught again */
+void wpn_drag_new(void) { for (int i = 0; i < FRZ_N; ++i) if (!s_drag[i].cls) s_drag[i].type = 0; }
+/* the slot's turn in the object loop: 1 = it was moved, 0 = its own AI runs (it is not caught, or it dies of the hit it gets here) */
+int mm6_weapons_drag(int s)
+{
+    if (!s_on || s < 8 || s > 0x15) return 0;
+    Drag *d = &s_drag[s - 8];
+    if (!d->type) return 0;
+    if (R(O_TYPE + s) != d->type || (R(O_BANK + s) == 0x39 && !R(O_CONT_LO + s))) { memset(d, 0, sizeof *d); return 0; }   /* another object, or placed anew */
+    if (!d->cls && R(0x03E5 + s) == 0xFF && !R(O_CLASS + s)) { d->type = 0; return 0; }   /* (its explosion) */
+    if (!d->cls) { DLOG("slot %02X type %02X outlived it (hp %02X, hit box %02X, bank %02X, flags %02X list %02X, %d,%d)\n", s, d->type, R(0x03E5 + s), R(O_HITBOX + s), R(O_BANK + s), R(0x03B7 + s), R(0x03FC + s), R(O_XPAGE + s) << 8 | R(O_X + s), R(O_Y + s)); return 0; }
+    if (R(O_CLASS + s)) { DLOG("slot %02X taken over\n", s); memset(d, 0, sizeof *d); return 0; }
+    int32_t x = R(O_XPAGE + s) << 16 | R(O_X + s) << 8 | R(O_XSUB + s), y = R(O_Y + s) << 8 | R(O_YSUB + s);
+    const int32_t dx = ((int32_t)(d->xpage << 8 | d->x) << 8) - x, dy = ((int32_t)d->y << 8) - y;
+    if (labs(dx) > 0x8000 || labs(dy) > 0x8000 || R(O_YPAGE + s) || R(0x58)) { DLOG("slot %02X let go\n", s); W(O_CLASS + s, d->cls); memset(d, 0, sizeof *d); return 0; }   /* (another room) */
+    const uint32_t q = (uint32_t)(dx * dx) + (uint32_t)(dy * dy);
+    int32_t r = 0;
+    for (int32_t b = 1 << 15; b; b >>= 1) if ((uint32_t)(r + b) * (uint32_t)(r + b) <= q) r += b;
+    if (r <= 0x800) {
+        W(O_CLASS + s, d->cls); W(0x03E5 + s, 0); W(O_INBOX + s, 0xEF);
+        DLOG("slot %02X type %02X in the middle, %d,%d\n", s, d->type, x >> 8, y >> 8);
+        d->cls = 0; d->xpage = 0;                              /* (xpage counts now: mm6_weapons_drag_end) */
+        return 0;
+    }
+    int32_t v = 0x100 - r / 32; v = (v < 0x40 ? 0x40 : v) * 4;
+    x += dx * v / r; y += dy * v / r;
+    W(O_XPAGE + s, x >> 16); W(O_X + s, x >> 8); W(O_XSUB + s, x); W(O_Y + s, y >> 8); W(O_YSUB + s, y);
+    return 1;
+}
+int mm6_weapons_drag_end(int s, int killed)
+{
+    Drag *d = &s_drag[s - 8];
+    if (!d->type || d->cls || d->xpage == 0xFF) return 0;
+    if (killed) d->xpage = 0xFF;
+    return killed ? 0 : ++d->xpage;
+}
 static int freezes(int slot)
 {
     if (s_mm3 && k_wpn[14].nkinds > 1)
@@ -475,7 +536,7 @@ static int freezes(int slot)
 int mm6_weapons_freezes(int slot)
 {
     if (!s_on || slot < 8 || slot > 0x15) return 0;
-    if (frozen1(slot)) return 1;
+    if (frozen1(slot) || dragged(slot)) return 1;
     return mm6_coop_any(freezes, slot);
 }
 static int flash_stop(int unused) { (void)unused; return R(W_FROZEN) == 2; }
@@ -1121,7 +1182,7 @@ static int on_stage_entry(uint16_t addr)
     if (!keep) mm6_char_mm6_weapons();                           /* [PM] MM6's own weapons the other character won (MM6's refill follows) */
     W(W_FROZEN, 0); s_stash = 0; W(W_GET, 0); W(W4_RAIN_HIT, 0); W(W4_RAIN_HIT + 1, 0); W(W4_RAIN_SHOW, 0);
     s_page = 0; s_pending = 0; s_ncols = 0; s_swapped = 0; s_pick = 0; s_scene = 0;
-    memset(s1_frz, 0, sizeof s1_frz);
+    memset(s1_frz, 0, sizeof s1_frz); memset(s_drag, 0, sizeof s_drag);
     f_mask = f_owner = f_proxy = f_new = f_held = 0; memset(f_bank, 0, sizeof f_bank);   /* [B1b] */
     return keep;                                                 /* keep: RTS, MM6's own refill skipped too */
 }
@@ -2167,6 +2228,23 @@ static int foe_ss_set(const uint8_t *in, int len)
     return 1;
 }
 
+static int drag_get(uint8_t *out, int cap)
+{
+    int any = 0;
+    for (int i = 0; i < FRZ_N; ++i) any |= s_drag[i].type;
+    if (!any) return 0;
+    if (cap < (int)sizeof s_drag) return -1;
+    memcpy(out, s_drag, sizeof s_drag);
+    return (int)sizeof s_drag;
+}
+static int drag_valid(const uint8_t *in, int len) { return !len || (in && len == (int)sizeof s_drag); }
+static int drag_set(const uint8_t *in, int len)
+{
+    if (!drag_valid(in, len)) return 0;
+    memset(s_drag, 0, sizeof s_drag);
+    if (len) memcpy(s_drag, in, sizeof s_drag);
+    return 1;
+}
 /* ---- savestate: the menu state ------------------------------------------------ */
 /* 11 bytes (older states), 24: + $0699 stash, s5_cur (1-10), s5_en[0..9], Beat
  * letters; or 32: + s5_en[10..16] (MM1 energies, bytes 24-30), s5_cur up to 17,
@@ -2356,4 +2434,6 @@ void mm6_weapons_register(void)
     nes_mod_register_savestate_validator("mm6.weapons.tables", tables_valid);
     nes_mod_register_savestate_hook("mm6.wpnfoe", foe_ss_get, foe_ss_set);   /* [B1b] */
     nes_mod_register_savestate_validator("mm6.wpnfoe", foe_ss_valid);
+    nes_mod_register_savestate_hook("mm6.wpndrag", drag_get, drag_set);      /* [MM9] */
+    nes_mod_register_savestate_validator("mm6.wpndrag", drag_valid);
 }

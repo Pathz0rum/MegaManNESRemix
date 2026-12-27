@@ -142,6 +142,9 @@ An enemy it kills becomes a falling block where it was; one that survives takes 
 - Pictures: sprite sets `$101`-`$107`, listed in `nines` of `tools/crossover/weapons/gen_weapon_data.py`; the tiles come from the
   player's files.
 - Boss damage: `k_dmg9` in `src/mm6_weak.c`, read from $80274588. Ordinary enemies take the shot's power.
+- Black Hole Bomb's pull: `wpn_drag` / `mm6_weapons_drag` in `src/mm6_weapons.c` (MM9: hole class $8027EF60, caught state $800450DC).
+  A caught enemy runs no AI and moves to the hole's middle at 4 - d/8 px a frame (d: how far it is; at least 1), through walls, and dies there of a
+  normal hit. Which kinds: `mm6_enemies_drag` in `src/mm6_enemies.c`. `MM6_DRAG_TRACE=1` prints every catch.
 - QA: `MM6_WPN_MM9=1` owns all eight, `MM6_WPN_FULL=1` keeps them full, `MM6_WPN_EQUIP=51` to `57`.
 
 ## Boss intro

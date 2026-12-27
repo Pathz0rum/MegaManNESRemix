@@ -45,7 +45,8 @@ Cells in another palette (`MM6X_LAYOUT=1` prints them): Hornet pages 9, 11; Gala
 
 | Difference | Kind |
 |---|---|
-| Black Hole Bomb does not drag enemies in; it hurts those inside it and swallows small shots | choice |
+| Black Hole Bomb drags in every game's ordinary enemies, as MM9's does (2026-12-26). Not dragged, only hurt once: mid-bosses, enemies wider than 40 px, enemies only the castles of MM1-5 have, and everything while a boss's energy bar shows. Beams, blocks and generators stay where they are; larger enemy shots are dragged too and vanish in the middle | choice |
+| An enemy dies when the middle of its hit box reaches the hole's middle; MM9 uses the enemy's own middle | limit |
 | The open Black Hole Bomb breaks MM2's Crash Bomber walls, as every other game's bombs do here (user, 2026-12-21); MM9 has no such walls. Magma Bazooka is not counted as an explosive | choice |
 | The MM9 weapons hurt the bosses of MM1-MM6 too: each boss is weak to one of them, with the themed damage of the other games' picks (`pick9` in `src/mm6_weak.c`, chart in `tools/crossover/weapons/MM9_WEAKNESS.md`); the others do 1 | choice |
 | Hit boxes are the nearest of MM6's | limit |
@@ -60,7 +61,6 @@ Cells in another palette (`MM6X_LAYOUT=1` prints them): Hornet pages 9, 11; Gala
 |---|---|
 | MM9's own weapons do MM9's damage (`k_dmg9` in `src/mm6_weak.c`). On top of that each boss is weak to one weapon of each of MM1-6 that is like the MM9 one (`k_weak9`) | choice |
 | Damage from the MM1-6 ones: 4 (Concrete Man 3) | choice |
-| The buster does 1 to Splash Woman; MM9: 2 | choice |
 | Magma Man's fire is put out by any hit of 4 or more, which is what the weapons of `k_weak9` do; in MM9 wind or water does it | choice |
 
 | Boss | MM9's weakness (here too) | Weak here also to |

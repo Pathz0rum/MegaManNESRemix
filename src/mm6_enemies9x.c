@@ -1513,8 +1513,8 @@ static void ai_block(Obj *o)
  * Numbers are MM9's (DOL, Concrete Man's classes: Gabyoall $80044C54, spider $80050000, cannon $80052850, jumping
  * robot $8005750C, pit robot $800581B0, bird $8006DC00). Speeds 8.8 px a frame. Common to all: x, y are the box's
  * centre (k_type.cy from MM9's origin); children are spawned as their parent's kind and told apart by phase >= $80.
- * Killed by MM6's burst and item roll (fate 1); MM9 rolls its own table. Not here: MM9's reactions to its own special
- * weapons (pulled into the Black Hole, frozen, ...), which Mega Man does not have. */
+ * Killed by MM6's burst and item roll (fate 1); MM9 rolls its own table. Pulled into the Black Hole: mm6_weapons_drag
+ * (mm6_weapons.c), for every game's enemies. Not here: MM9's other reactions to its own special weapons (frozen, ...). */
 static int cy_of(const Obj *o) { return k_type[s_kt[s_st[mm6x_x9_stage(o->stage)].kind[o->local] - MM6_EN9X_KBASE]].cy; }
 static int feet(const Obj *o) { return px(o->y) - cy_of(o); }          /* MM9's y: the first row below the object */
 static void set_feet(Obj *o, int y) { o->y = (int32_t)(y + cy_of(o)) * 256; }

@@ -6,8 +6,9 @@
  * 52 Hornet Chaser: 1 unit, at most 3, $200; 34 degrees up for 16 frames, then it turns 11 degrees a frame to the nearest
  *    enemy no other hornet is after, or to an item, which it carries to Mega Man. Power 1.
  * 53 Black Hole Bomb: 4 units, one; $C0, Up / Down steer it; B again opens it: 64 x 64 px for 240 frames, power 4, hits each
- *    enemy once and swallows small shots. (MM9 also drags enemies in: not here.) The open hole breaks MM2's Crash Bomber walls,
- *    as every other game's bombs do here (user, 2026-12-21; MM9 has no such walls).
+ *    enemy once and swallows small shots. An ordinary enemy it touches is dragged to its middle and dies there, whatever its hp
+ *    ($800450DC: wpn_drag, mm6_weapons.c; user, 2026-12-26). The open hole breaks MM2's Crash Bomber walls, as every other game's
+ *    bombs do here (user, 2026-12-21; MM9 has no such walls).
  * 54 Tornado Blow ($800BFCF0): 7 units; four tornadoes rise over the whole screen (accel $60, at most $580), power 4 to
  *    each enemy on it; Mega Man's gravity is 65 of 100 meanwhile.
  * 55 Jewel Satellite: 4 units; four jewels round Mega Man (20 px), power 2, take small shots; B again throws them, $300. They
@@ -205,6 +206,7 @@ static int hole_fire(int k)
     if (s > 0) {
         if (!R(O_TIMER + s)) return 0;            /* (not in the frame it left) */
         W(O_PHASE + s, 1); W(O_TIMER + s, 0); wpn_set_speed(s, 0, 0); wpn_mask_clear(W_MISC);
+        if (!wpn_foe()) wpn_drag_new();
         PLAY(0x29, 0x3B);
         return 0;
     }
@@ -236,6 +238,7 @@ static void hole_shot(Shot *o)
     if (!wpn_foe()) mm6_crossover_crash_blast(wpx(o->x) - 32, wpx(o->y) - 32, wpx(o->x) + 32, wpx(o->y) + 32);   /* the walls other bombs break (user) */
     for (int t = wpn_target_box(wpx(o->x), wpx(o->y), 32, 32, 0x15, 0); t >= 0; t = wpn_target_box(wpx(o->x), wpx(o->y), 32, 32, t - 1, 0)) {
         int b = t >= 8 ? t - 8 : 15, m = R(W_MISC) | R(W_MISC + 1) << 8;
+        if (wpn_drag(t, wpx(o->x), wpx(o->y))) continue;                 /* (a shielded one: when it opens) */
         if (m >> b & 1) continue;
         m |= 1 << b; W(W_MISC, m); W(W_MISC + 1, m >> 8);
         strike(t, o->shot);
