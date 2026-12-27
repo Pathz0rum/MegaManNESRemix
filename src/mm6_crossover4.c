@@ -70,6 +70,11 @@ static uint32_t fnv_masked(const uint8_t *p)
     }
     return h;
 }
+/* the whole file, Rev 1 or Rev 0 (they differ in the three bytes left out) */
+int mm6_crossover_is_mm4(const uint8_t *file, size_t n)
+{
+    return n == 16 + MM4_PRG_SIZE && !memcmp(file, "NES\x1a", 4) && file[4] == 32 && file[5] == 0 && !(file[6] & 4) && fnv_masked(file + 16) == MM4_PRG_FNV;
+}
 int mm6_crossover_set_mm4_rom(const char *path)
 {
     FILE *f = fopen(path, "rb");

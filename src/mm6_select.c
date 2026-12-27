@@ -687,22 +687,32 @@ static void fit_list(Page *p, int game, const Mm6SelBoss *list, int nlist)
 /* ---- ROMs ------------------------------------------------------------------ */
 static uint32_t fnv(const uint8_t *d, size_t n) { uint32_t h = 2166136261u; while (n--) h = (h ^ *d++) * 16777619u; return h; }
 
-int mm6_select_add_rom(const char *path, int game)
+static uint8_t *read_file(const char *path, size_t *size)
 {
     FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    if (!f) return NULL;
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
     uint8_t *d = n > 0 && n <= 0x100000 ? malloc((size_t)n) : NULL;
-    int ok = d && fread(d, 1, (size_t)n, f) == (size_t)n;
+    if (d && fread(d, 1, (size_t)n, f) != (size_t)n) { free(d); d = NULL; }
     fclose(f);
-    int found = 0;
-    if (ok) {
-        uint32_t h = fnv(d, (size_t)n);
-        for (int g = 1; g <= GAMES && !found; ++g)
-            if (k_sel_games[g - 1].size == (uint32_t)n && k_sel_games[g - 1].fnv == h && (!game || game == g)) found = g;
-    }
-    if (!found) { free(d); if (game) fprintf(stderr, "[select] %s is not %s (USA)\n", path, game == 4 ? "Mega Man 4 Rev 1" : k_sel_games[game - 1].tag); return 0; }
-    free(s_rom[found]); s_rom[found] = d; s_rom_size[found] = (size_t)n; s_fitted = 0;
+    *size = d ? (size_t)n : 0;
+    return d;
+}
+static int which_game(const uint8_t *d, size_t n)       /* 1-5, 0 none of them */
+{
+    const uint32_t h = fnv(d, n);
+    for (int g = 1; g <= GAMES; ++g) if (k_sel_games[g - 1].size == (uint32_t)n && k_sel_games[g - 1].fnv == h) return g;
+    return mm6_crossover_is_mm4(d, n) ? 4 : 0;           /* (its other revision) */
+}
+int mm6_select_add_rom(const char *path, int game)
+{
+    size_t n;
+    uint8_t *d = read_file(path, &n);
+    if (!d) return 0;
+    int found = which_game(d, n);
+    if (game && game != found) found = 0;
+    if (!found) { free(d); if (game) fprintf(stderr, "[select] %s is not %s (USA)\n", path, game == 4 ? "Mega Man 4" : k_sel_games[game - 1].tag); return 0; }
+    free(s_rom[found]); s_rom[found] = d; s_rom_size[found] = n; s_fitted = 0;
     return found;
 }
 
@@ -713,32 +723,33 @@ static int is_nes(const char *name)   /* .nes or .NES */
     return (name[len - 3] | 32) == 'n' && (name[len - 2] | 32) == 'e' && (name[len - 1] | 32) == 's';
 }
 /* the same comparison as the engine makes when it loads the cartridge: the program data and the board */
-static int is_mm6(const char *path)
+static int is_mm6(const uint8_t *d, size_t n)
 {
-    FILE *f = fopen(path, "rb");
-    if (!f) return 0;
-    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
-    uint8_t *d = n > 0 && n <= 0x100000 ? malloc((size_t)n) : NULL;
     NesCartInfo c;
-    int ok = d && fread(d, 1, (size_t)n, f) == (size_t)n && nes_cart_image(d, (size_t)n, &c) &&
-             nes_cart_identity_compatible_region(&c, cyc_native_cart_hash, false) && fnv(d + c.data_offset, c.prg_size) == cyc_native_prg_hash;
-    fclose(f); free(d);
-    return ok;
+    return nes_cart_image(d, n, &c) && nes_cart_identity_compatible_region(&c, cyc_native_cart_hash, false) &&
+           fnv(d + c.data_offset, c.prg_size) == cyc_native_prg_hash;
 }
-const char *mm6_select_find_mm6(const char *dir)
+int mm6_select_identify(const char *path)
 {
-    static char best[4096];
+    size_t n;
+    uint8_t *d = read_file(path, &n);
+    const int g = !d ? 0 : is_mm6(d, n) ? 6 : which_game(d, n);
+    free(d);
+    return g;
+}
+void mm6_select_scan_dir(const char *dir, Mm6RomPaths out)
+{
+    memset(out, 0, sizeof(Mm6RomPaths));
     DIR *d = opendir(dir);
-    best[0] = 0;
-    if (!d) return NULL;
+    if (!d) return;
     struct dirent *e;
     while ((e = readdir(d))) {
-        char path[sizeof best];
+        char path[sizeof out[0]];
         if (!is_nes(e->d_name) || snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
-        if ((!best[0] || strcmp(path, best) < 0) && is_mm6(path)) memcpy(best, path, sizeof best);   /* two copies: always the same one */
+        const int g = mm6_select_identify(path);
+        if (g && (!out[g][0] || strcmp(path, out[g]) < 0)) memcpy(out[g], path, sizeof path);   /* two copies: always the same one */
     }
     closedir(d);
-    return best[0] ? best : NULL;
 }
 
 int mm6_select_add_dir(const char *dir)

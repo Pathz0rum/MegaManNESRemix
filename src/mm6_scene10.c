@@ -107,7 +107,8 @@ int mm6_scene10_load(const char *dir)
         free(s_file[i]);
         s_file[i] = d[i];
     }
-    return s_loaded |= ok;
+    s_loaded |= ok;
+    return ok;
 }
 static const uint8_t *slot_file(int slot) { for (int i = 0; i < FILES; ++i) if (k_file[i].slot == slot) return s_file[i]; for (int i = 0; i < TITLES; ++i) if (k_title[i].slot == slot) return s_title[i]; return NULL; }
 int mm6_s10_script(int file, int list, int script, int tick, int *over)     /* {frame, ticks} pairs; 0, $FF stops; p, $FE repeats from pair p */

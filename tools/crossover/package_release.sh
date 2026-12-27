@@ -46,10 +46,14 @@ START=play.sh; [ "$KIND" = windows ] && START=Play.bat
 { cat <<S
 Mega Man NES Remix $VERSION
 
-1. Put your own copies of the six NES games (USA, .nes) in the folder "roms". The files can have any name.
-2. Put your own unpacked Mega Man 9 and Mega Man 10 files (USA, WiiWare) in "mm9" and "mm10": the folder "game", and beside it "dlc"
-   with all the downloads.
-3. Start $START. If anything is missing, the game says what.
+1. Start $START. The window that opens lists the eight games it needs.
+2. Click Browse beside each one:
+   - Mega Man 1 to 6: your own copy of the NES game (USA, .nes). The file can have any name.
+   - Mega Man 9 and 10: the folder with your own unpacked files (USA, WiiWare). In it are the folder "game" and, beside it, "dlc" with
+     all the downloads.
+3. When all eight have a check mark, click PLAY. The game remembers your picks.
+
+Or put the .nes files in the folder "roms", and the Mega Man 9 and 10 files in "mm9" and "mm10". The game finds them there by itself.
 
 No game files are included, and none can be shared.
 Saves and settings are kept in this folder.

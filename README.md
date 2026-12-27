@@ -41,7 +41,7 @@ This is a free fan project that runs as its own program on your computer. It con
 
 - A computer with **Linux**, a **Mac with Apple silicon** (macOS 27.3 or newer), or **Windows** (64-bit). The Windows version is new and has
   only been tested with Wine on Linux, not on a real Windows computer.
-- Your own copies of **all six NES games**, USA versions, as `.nes` files in one folder. The game won't start if one is missing. For
+- Your own copies of **all six NES games**, USA versions, as `.nes` files. The game won't start if one is missing. For
   Mega Man 4, both USA versions work.
 - Your own unpacked files from the USA WiiWare versions of **Mega Man 9 and Mega Man 10**, with all of their
   downloadable extras (DLC). The game won't start without them. Keep each game's extras in a folder named `dlc` beside its own `game` folder.
@@ -52,10 +52,14 @@ Please don't ask for game files here. None are included, and none can be shared.
 
 Download the version for your computer from the [releases page](https://github.com/visions85/MegaManNESRemix/releases).
 
-- **Linux and Windows:** unpack it, put your games in the folders `roms`, `mm9` and `mm10`, and start `play.sh` (Linux) or `Play.bat`
-  (Windows). The `.nes` files can have any name. Linux also needs the SDL2, FreeType and HarfBuzz libraries, which most systems have.
+- **Linux and Windows:** unpack it and start `play.sh` (Linux) or `Play.bat` (Windows). Linux also needs the SDL2, FreeType and HarfBuzz
+  libraries, which most systems have.
 - **Mac:** open the disk image and drag the game to Applications. The app is not signed with an Apple developer account, so macOS stops it
-  the first time: allow it in System Settings, under Privacy & Security. It then asks for your game folders.
+  the first time: allow it in System Settings, under Privacy & Security.
+
+**Show it your games.** The window that opens lists all eight. Click **Browse** beside each one: pick the `.nes` file for Mega Man 1 to 6,
+and the folder with your unpacked files for Mega Man 9 and 10. The game checks each pick and remembers it. On Linux and Windows you can also
+put them in the folders `roms`, `mm9` and `mm10` next to the game, and it finds them by itself. The files can have any name.
 
 ## Building it yourself
 
@@ -83,13 +87,17 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNESRECOMP_ROM="/path/t
 ninja -C build
 ```
 
-**4. Play.** Give it the folder with all six NES games, and your Mega Man 9 and 10 folders:
+**4. Play.** Start it, and pick your games in the window that opens:
+
+```bash
+build/MegaManNESRemix
+```
+
+You can also name your folders when you start it:
 
 ```bash
 build/MegaManNESRemix --mm-rom-dir "/path/to/your/games" --mm9-dir "/path/to/mm9" --mm10-dir "/path/to/mm10"
 ```
-
-Folders named `roms`, `mm9` and `mm10` beside the program are found without this. If anything is missing, the game tells you what.
 
 **On a Mac** you can also turn your build into a normal app in your Applications folder:
 

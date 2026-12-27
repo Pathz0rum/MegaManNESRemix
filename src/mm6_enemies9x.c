@@ -324,6 +324,18 @@ int mm6_en9x_load(const char *dir)
     }
     return 1;
 }
+/* the folders' files go (mm6_crossover_forget_wii): the downloads are looked for only while they are not there */
+void mm6_en9x_forget(void)
+{
+    for (int i = 0; i < NALL; ++i) { free(s_file[i]); s_file[i] = NULL; }
+    s_special[0] = s_endless[0] = 0;
+}
+void mm6_en10x_forget(void)
+{
+    for (int i = 0; i < NALL10; ++i) { free(s_file10[i]); s_file10[i] = NULL; }
+    for (int i = 0; i < MM6X_SPEC10_STAGES; ++i) s_special10[i][0] = 0;
+    s_endless10[0] = s_dir10[0] = 0;
+}
 const char *mm6_en9x_special_dir(void) { return s_special[0] ? s_special : NULL; }
 const char *mm6_en9x_endless_dir(void) { return s_endless[0] ? s_endless : NULL; }
 int mm6_en9x_modes(void) { return !s_file[F_WSC] ? 0 : 1 | (s_file[F_HRD] ? 2 : 0) | (s_file[F_EXP] ? 4 : 0); }
