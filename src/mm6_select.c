@@ -760,11 +760,12 @@ int mm6_select_add_dir(const char *dir)
         if (!is_nes(e->d_name)) continue;
         char path[4096]; snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
         int g = mm6_select_add_rom(path, 0);
-        if (g == 2 && !mm6_crossover_has_mm2()) mm6_crossover_set_mm2_rom(path);
-        if (g == 3 && !mm6_crossover_has_mm3()) mm6_crossover_set_mm3_rom(path);
-        if (g == 4 && !mm6_crossover_has_mm4()) mm6_crossover_set_mm4_rom(path);
-        if (g == 5 && !mm6_crossover_has_mm5()) mm6_crossover_set_mm5_rom(path);
-        if (g == 1 && !mm6_crossover_has_mm1()) mm6_crossover_set_mm1_rom(path);
+        /* each setter checks the cartridge itself (header and PRG), so a dump whose whole-file hash differs still counts */
+        if (!mm6_crossover_has_mm2()) mm6_crossover_set_mm2_rom(path);
+        if (!mm6_crossover_has_mm3()) mm6_crossover_set_mm3_rom(path);
+        if (!mm6_crossover_has_mm4()) mm6_crossover_set_mm4_rom(path);
+        if (!mm6_crossover_has_mm5()) mm6_crossover_set_mm5_rom(path);
+        if (!mm6_crossover_has_mm1()) mm6_crossover_set_mm1_rom(path);
         any |= g != 0;
     }
     closedir(d);
