@@ -45,8 +45,9 @@ This is a free fan project that runs as its own program on your computer. It con
   only been tested with Wine on Linux, not on a real Windows computer.
 - Your own copies of **all six NES games**, USA versions, as `.nes` files. The game won't start if one is missing. For
   Mega Man 4, both USA versions work.
-- Your own unpacked files from the USA WiiWare versions of **Mega Man 9 and Mega Man 10**, with all of their
-  downloadable extras (DLC). The game won't start without them. Keep each game's extras in a folder named `dlc` beside its own `game` folder.
+- Your own copies of the USA WiiWare versions of **Mega Man 9 and Mega Man 10**, with all of their downloadable extras (DLC), **each
+  unpacked into a folder**. The game can't read `.wad` files, and it won't start without these two games. See
+  [Mega Man 9 and 10](#mega-man-9-and-10) below.
 
 Please don't ask for game files here. None are included, and none can be shared.
 
@@ -61,7 +62,32 @@ Download the version for your computer from the [releases page](https://github.c
 
 **Show it your games.** The window that opens lists all eight. Click **Browse** beside each one: pick the `.nes` file for Mega Man 1 to 6,
 and the folder with your unpacked files for Mega Man 9 and 10. The game checks each pick and remembers it. On Linux and Windows you can also
-put them in the folders `roms`, `mm9` and `mm10` next to the game, and it finds them by itself. The files can have any name.
+put them in the folders `roms`, `mm9` and `mm10` next to the game, and it finds them by itself. The `.nes` files can have any name.
+
+### Mega Man 9 and 10
+
+The game can't read `.wad` files, so unpack them first. A free tool that does it is
+[WiiPy](https://github.com/NinjaCheetah/WiiPy/releases) (Windows, Mac and Linux; tried with version 1.5.0). On Windows, take
+the `onefile` download. WiiPy has no window: you type its commands in a terminal.
+
+1. Put `wiipy` and your two Mega Man 9 `.wad` files, the game and its extras, in one folder, and open a terminal there.
+2. In that folder make a folder `mm9`, and in it the folders `game` and `dlc`. WiiPy doesn't make these itself.
+3. Type these commands, with your own files' names in the first two. On Windows write `.\wiipy` instead of `./wiipy`.
+
+```
+./wiipy wad unpack "Mega Man 9.wad" game9
+./wiipy wad unpack "Mega Man 9 DLC.wad" extras9
+./wiipy u8 unpack game9/00000002.app mm9/game/02_0000000d
+./wiipy u8 unpack extras9/00000002.app mm9/dlc/02_00000002
+./wiipy u8 unpack extras9/00000003.app mm9/dlc/03_00000003
+./wiipy u8 unpack extras9/00000004.app mm9/dlc/04_00000004
+./wiipy u8 unpack extras9/00000005.app mm9/dlc/05_00000005
+```
+
+Do the same for Mega Man 10, with 10 in place of 9. The numbers of the `.app` files and the folders in `game` and `dlc` stay the same.
+
+In the launcher, pick the folder `mm9` for Mega Man 9 and `mm10` for Mega Man 10. Keep the names of the folders and files inside them: the
+game looks for them. If something is missing, the launcher says what. The folders `game9` and `extras9` can be deleted afterwards.
 
 ## Building it yourself
 
