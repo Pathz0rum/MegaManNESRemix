@@ -701,7 +701,13 @@ static int which_game(const uint8_t *d, size_t n)       /* 1-5, 0 none of them *
 {
     const uint32_t h = fnv(d, n);
     for (int g = 1; g <= GAMES; ++g) if (k_sel_games[g - 1].size == (uint32_t)n && k_sel_games[g - 1].fnv == h) return g;
-    return mm6_crossover_is_mm4(d, n) ? 4 : 0;           /* (its other revision) */
+    /* other dumps (other headers or CHR): the same content rule the loader uses */
+    if (mm6_crossover_is_mm1(d, n)) return 1;
+    if (mm6_crossover_is_mm2(d, n)) return 2;
+    if (mm6_crossover_is_mm3(d, n)) return 3;
+    if (mm6_crossover_is_mm4(d, n)) return 4;            /* (its other revision) */
+    if (mm6_crossover_is_mm5(d, n)) return 5;
+    return 0;
 }
 int mm6_select_add_rom(const char *path, int game)
 {

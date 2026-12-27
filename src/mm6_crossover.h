@@ -399,6 +399,11 @@ int mm6x_mm3_rooms_for(int k, int *first, int *last, int cap);
 /* --mm4-rom FILE (and --mm-rom-dir): Mega Man 4 (USA) Rev 1 or Rev 0 (mm6_crossover4.c). */
 int mm6_crossover_is_mm4(const unsigned char *file, size_t n);   /* a whole file: Mega Man 4 (USA), Rev 1 or Rev 0 */
 int mm6_crossover_set_mm4_rom(const char *path);
+/* whole-file checks used when browsing (the same rule as each set_mmN_rom): 1 MM1, 2 MM2, 3 MM3, 5 MM5 */
+int mm6_crossover_is_mm1(const unsigned char *file, size_t n);
+int mm6_crossover_is_mm2(const unsigned char *file, size_t n);
+int mm6_crossover_is_mm3(const unsigned char *file, size_t n);
+int mm6_crossover_is_mm5(const unsigned char *file, size_t n);
 int mm6_crossover_has_mm4(void);
 const uint8_t *mm6_crossover_mm4(void);   /* 512 KB PRG, or NULL */
 /* --mm1-rom FILE (and --mm-rom-dir): Mega Man (USA) (mm6_crossover1.c). */

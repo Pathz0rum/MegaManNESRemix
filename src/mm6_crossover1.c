@@ -76,6 +76,11 @@ static uint32_t fnv(const uint8_t *p, size_t n)
     while (n--) h = (h ^ *p++) * 16777619u;
     return h;
 }
+/* the whole file, by the same header and PRG rule as the setter: Mega Man (USA) */
+int mm6_crossover_is_mm1(const uint8_t *file, size_t n)
+{
+    return n == 16 + MM1_PRG_SIZE && !memcmp(file, "NES\x1a", 4) && file[4] == 8 && file[5] == 0 && !(file[6] & 4) && fnv(file + 16, MM1_PRG_SIZE) == MM1_PRG_FNV;
+}
 int mm6_crossover_set_mm1_rom(const char *path)
 {
     FILE *f = fopen(path, "rb");

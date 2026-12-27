@@ -148,6 +148,11 @@ static uint32_t fnv(const uint8_t *p, size_t n)
     return h;
 }
 
+/* the whole file, by the same header and PRG rule as the setter: Mega Man 2 (USA) */
+int mm6_crossover_is_mm2(const uint8_t *file, size_t n)
+{
+    return n == 16 + MM2_PRG_SIZE && !memcmp(file, "NES\x1a", 4) && file[4] == 16 && !(file[6] & 4) && fnv(file + 16, MM2_PRG_SIZE) == MM2_PRG_FNV;
+}
 int mm6_crossover_set_mm2_rom(const char *path)
 {
     FILE *f = fopen(path, "rb");
@@ -166,6 +171,12 @@ int mm6_crossover_set_mm2_rom(const char *path)
 int mm6_crossover_has_mm2(void) { return s_mm2 != NULL; }
 const uint8_t *mm6_crossover_mm2(void) { return s_mm2; }
 
+/* the whole file, by the same header, PRG and CHR rule as the setter: Mega Man 3 (USA) */
+int mm6_crossover_is_mm3(const uint8_t *file, size_t n)
+{
+    return n == 16 + MM3_PRG_SIZE + MM3_CHR_SIZE && !memcmp(file, "NES\x1a", 4) && file[4] == 16 && file[5] == 16 && !(file[6] & 4) &&
+           fnv(file + 16, MM3_PRG_SIZE) == MM3_PRG_FNV && fnv(file + 16 + MM3_PRG_SIZE, MM3_CHR_SIZE) == MM3_CHR_FNV;
+}
 int mm6_crossover_set_mm3_rom(const char *path)
 {
     FILE *f = fopen(path, "rb");
